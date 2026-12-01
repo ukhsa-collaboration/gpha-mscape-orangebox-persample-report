@@ -1,19 +1,12 @@
 # mscape-template
 
-This repository is a template for creating new repositories containing code that 
-will run on mSCAPE. It serves as a guide for code layout and files will need 
-amending to fit the repo purpose.
-
-There is guidance documentation including SOPs that contain further information on required repository
-structure, development cycles, and making pull requests. Please read
-this guidance documentation before using the template.
-
-Below the dashed line is a README template to be edited.
+This repository is a series of functions to generate an HTML report for each mSCAPE processed metagenomics sample. 
+This will include QC metrics, run metadata (tool versions ect.), bacterial content, boolean inicating presence of HCIDs and their identities, viral content and possibly fungal content. 
 
 ---------------------
-# Project or Repo Name
+# mscape per sample report
 
-Brief description of project here
+Brief description of project here. 
 
 ## Installation
 

@@ -1,0 +1,43 @@
+{"report_title": "Metagenomics Sample Report",
+"report_description": "This is an HTML summary of an mSCAPE metagenomics sample",
+"report_repo": "link to accompanying data",
+"data_folder": "",
+"doc_id": "",
+"run_date": "",
+"created_date": "",
+"sections" : [
+    {
+        "section": 1,
+        "section_title": "Metadata and QC Metrics",
+        "section_description": "some description of example section A and why relevant"
+    },
+    {
+        "section": 2,
+        "section_title": "Example Section B: Bacterial and Acrcheal assignment",
+        "section_description": "some description of example section B and why relevant"
+    }, 
+    {
+        "section": 3, 
+        "section_title": "Section C",
+        "section_description": "Section C description"
+    }
+],
+"components" : [
+    {
+        "component": 1,
+        "child_of_section": 1,
+        "component_title": "Example Component A",
+        "component_description": "this component is a child of section 1 and is of type 1 (image)",
+        "component_type": 1,
+        "component_link": "example_component_a.html"
+    },
+    {
+        "component": 2,
+        "child_of_section": 2,
+        "component_title": "Example Component B",
+        "component_description": "this component is a child of section 2 and is of type 2 (table)",
+        "component_type": 2,
+        "component_link": "test_table.csv"
+    }
+]
+}
