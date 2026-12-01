@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 
 import json
-import pandas as pd
-from pathlib import Path
 import logging
+from pathlib import Path
+
+import pandas as pd
+
+logger = logging.getLogger(__name__)
 
 
 def load_json(path: Path) -> dict:
@@ -79,6 +82,94 @@ def load_hcid_outputs(folder: Path) -> tuple[pd.DataFrame | None, list[dict]]:
     logging.info(f"Found {len(warnings)} HCID warning file(s) in {folder}")
 
     return counts, warnings
+
+def load_claspar_csv(path: Path) -> pd.DataFrame | None:
+    """
+    Load a ClasPar processed CSV (Kraken, Sylph or viral aligner).
+
+    ClasPar writes a file containing only a newline when a classifier found nothing,
+    which pd.read_csv rejects with EmptyDataError.
+
+    Args:
+        path (Path): Path to the ClasPar CSV.
+
+    Returns:
+        None if the file does not exist (result unknown), an empty DataFrame if the
+        file exists but holds no rows (no results), otherwise the table.
+    """
+    path = Path(path)
+    if not path.is_file():
+        logger.warning("ClasPar file not found: %s", path)
+        return None
+
+    try:
+        data = pd.read_csv(path)
+    except pd.errors.EmptyDataError:
+        logger.info("ClasPar file is empty: %s", path)
+        return pd.DataFrame()
+
+    logger.info("Loaded %d rows from %s", len(data), path)
+    return data
+
+def load_qc_results(path: Path) -> pd.DataFrame | None:
+    """
+    Load the flat {CLIMB-ID}_qc_results.json written by mscape-sample-qc.
+
+    Args:
+        path (Path): Path to the QC results JSON.
+
+    Returns:
+        None if the file does not exist, otherwise a one row DataFrame with a column per metric.
+    """
+    path = Path(path)
+    if not path.is_file():
+        logger.warning("QC results file not found: %s", path)
+        return None
+    return normalize_json(load_json(path))
+
+def load_metadata(path: Path | None) -> pd.DataFrame | None:
+    """
+    Load the sample metadata JSON (flattened, one row).
+
+    Args:
+        path (Path | None): Path to the metadata JSON, or None if there isn't one.
+
+    Returns:
+        None if there is no file, otherwise a one row DataFrame.
+    """
+    if path is None or not Path(path).is_file():
+        logger.warning("Metadata file not found: %s", path)
+        return None
+    return normalize_json(load_json(Path(path)))
+
+def load_sample_inputs(folder: Path, sample_id: str, metadata_path: Path | None = None) -> dict:
+    """
+    Load every input the per-sample report needs from one sample's output folder.
+
+    Expected files in the folder (a missing file loads as None, so the report can say the result is unavailable):
+        {id}_kraken_processed_genera.csv, {id}_kraken_processed_species.csv,
+        {id}_sylph_processed.csv, {id}_viral_aligner_processed.csv,
+        {id}_qc_results.json, and an hcid/ subfolder (see load_hcid_outputs).
+
+    Args:
+        folder (Path): The sample's output folder.
+        sample_id (str): The CLIMB ID, used as the file name prefix.
+        metadata_path (Path | None): Path to the sample metadata JSON, if there is one.
+
+    Returns:
+        dict with keys metadata, qc, hcid_counts, hcid_warnings, kraken_genera, kraken_species, sylph, viral_aligner.
+    """
+    folder = Path(folder)
+    hcid_counts, hcid_warnings = load_hcid_outputs(folder / "hcid")
+    return {
+        "metadata": load_metadata(metadata_path),
+        "qc": load_qc_results(folder / f"{sample_id}_qc_results.json"),
+        "hcid_counts": hcid_counts,
+        "hcid_warnings": hcid_warnings,
+        "kraken_genera": load_claspar_csv(folder / f"{sample_id}_kraken_processed_genera.csv"),
+        "kraken_species": load_claspar_csv(folder / f"{sample_id}_kraken_processed_species.csv"),
+        "sylph": load_claspar_csv(folder / f"{sample_id}_sylph_processed.csv"),
+        "viral_aligner": load_claspar_csv(folder / f"{sample_id}_viral_aligner_processed.csv"),
+    }
  
-    
 

@@ -1,8 +1,18 @@
-import pandas as pd
-import numpy as np
+import html
 import logging
 
+import pandas as pd
+
 logger = logging.getLogger(__name__)
+
+STATUS_OK = "ok"
+STATUS_FLAGGED = "flagged"
+STATUS_NO_RESULTS = "no_results"  # the analysis ran but found nothing
+STATUS_MISSING = "missing"  # the analysis output was not found, result unknown
+
+NOT_RECORDED = "Not recorded"
+TOP_N = 10
+KRAKEN_CONFIDENCE_ORDER = {"high": 0, "medium": 1, "low": 2}
 
 # add in the metadata fields
 METADATA_FIELDS = {
@@ -13,24 +23,67 @@ METADATA_FIELDS = {
     "sample_source": "Sample source", 
     "sample_type": "Sample type"
 }
+METADATA_DATE_FIELDS = {"published_date", "collection_date"}
 
 HCID_COUNTS_COLUMNS = {"name", "taxon_id"}
 
 SYLPH_COLUMNS = {
-    "taxon_id" : "Taxon ID",
-    "human_readable": "Species", 
+    "species_human_readable": "Species",
+    "effective_coverage": "Effective coverage (x)",
+    "adjusted_ani": "Adjusted ANI (%)",
+    "taxonomic_abundance": "Taxonomic abundance (%)",
+    "sylph_confidence": "ClasPar confidence",
+    "profile": "Clinical profile",
 }
 
 SYLPH_TAXONOMY_COLUMNS = {
-    "human_readable_species" : "Species",
-    "gtdb_taxon_string" : "Taxonomy", 
-    "gtdb_assembly_id" : "Assembly ID",
-    "taxonomic_abundance" : "Abundance"
+    "gtdb_taxon_string": "Taxonomy",
+    "taxonomic_abundance": "Taxonomic abundance (%)",
 }
 
 KRAKEN_COLUMNS = {
-    "taxon_id": "Taxon ID", 
-    "human_readable": "Species"
+    "taxon_id": "Taxon ID",
+    "human_readable": "Species",
+    "rank": "Rank",
+    "percentage": "Reads (%)",
+    "count_descendants": "Reads",
+    "kraken_confidence": "Confidence",
+    "profile": "Clinical profile",
+}
+
+KRAKEN_GENERA_COLUMNS = {
+    "taxon_id": "Taxon ID",
+    "human_readable": "Genus",
+    "parent_human_readable": "Family",
+    "percentage": "Reads (%)",
+    "count_descendants": "Reads",
+    "rank": "Rank",
+}
+
+VIRAL_ALIGNER_COLUMNS = {
+    "human_readable": "Species",
+    "accession_description": "Virus description",
+    "taxon_rank": "Match level",
+    "total_score": "Total score",
+    "coverage_1x": "Coverage (1x)",
+    "mapped_reads": "Mapped reads",
+    "confidence": "ClasPar confidence",
+    "profile": "Clinical profile",
+}
+
+QC_COLUMNS = {
+    "total_reads": "Total reads",
+    "percentage_spike_in": "Spike-in (%)",
+    "percentage_host": "Host (%)",
+    "percentage_unclassified": "Unclassified (%)",
+    "percentage_genus": "Classified to genus (%)",
+}
+
+STATUS_BADGES = {
+    STATUS_OK: ("success", "Results available"),
+    STATUS_FLAGGED: ("danger", "Flagged"),
+    STATUS_NO_RESULTS: ("info", "No results"),
+    STATUS_MISSING: ("secondary", "Not available"),
 }
 
 class FormattedSection:
@@ -40,6 +93,48 @@ class FormattedSection:
             table = pd.DataFrame()  # a new empty table for each section
         self.table = table
         self.message = message
+
+#TODO: check the to html and empty table sections
+
+    def to_html(self, datatable: bool = True) -> str:
+        """
+        Render the section as an HTML fragment: a status badge, the message and the table (if any).
+
+        Args:
+            datatable (bool): give the table the "datatable" class so the page's DataTables script
+                makes it searchable, sortable and paginated. Use False for short tables.
+
+        Returns:
+            str: the HTML fragment, ready to be dropped into the report layout unescaped.
+        """
+        colour, label = STATUS_BADGES[self.status]
+        parts = [f'<span class="badge bg-{colour}">{label}</span>']
+        if self.message:
+            parts.append(f"<p>{html.escape(self.message)}</p>")
+        if not self.table.empty:
+            classes = "table table-striped" + (" datatable" if datatable else "")
+            # to_html escapes cell contents by default
+            parts.append(self.table.to_html(index=False, classes=classes, border=0, na_rep="", justify="left"))
+        return "\n".join(parts)
+
+def empty_section(data: pd.DataFrame | None, name: str, missing_message: str, no_results_message: str) -> FormattedSection | None:
+    """
+    Return the section to show when there is nothing to tabulate, or None if there is data.
+    None (file not found) is a missing result; an empty table (file found, no rows) is no results.
+    """
+    if data is None:
+        logger.warning("%s: output not found", name)
+        return FormattedSection(status=STATUS_MISSING, message=missing_message)
+    if data.empty:
+        logger.info("%s: output is empty", name)
+        return FormattedSection(status=STATUS_NO_RESULTS, message=no_results_message)
+    return None
+
+def check_columns(data: pd.DataFrame, required, name: str) -> None:
+    """Raise if any of the required columns are missing from the data."""
+    missing_columns = set(required) - set(data.columns)
+    if missing_columns:
+        raise ValueError(f"{name}: expected columns are missing: {sorted(missing_columns)}")
 
 def get_single_row(data: pd.DataFrame | None, section: str) -> pd.Series | None:
     """
@@ -68,11 +163,11 @@ def format_date(value) -> str:
 
 def format_hcid(counts: pd.DataFrame | None, warnings:list[dict]) -> FormattedSection:
     """
-    Input func deets here pls
+    Format the HCID screening result for HTML output.
 
     1. If any warning.json present -> flagged, list taxa and report. 
     2. Else hcid.counts.csv found -> screened and not flagged
-    3. Else (nothing found) - Error or HCID check not run, reusult not available. 
+    3. Else (nothing found) - Error or HCID check not run, result not available. 
 
     Args: 
         counts: the hcid.counts.csv table, or none if not found 
@@ -120,29 +215,38 @@ def format_hcid_flagged(counts: pd.DataFrame | None, warnings: list[dict]) -> Fo
             # register a positive result, we can't find the parsewd info
             logger.error(f"HCID counts table does not contain taxon_id {taxon_id} from warning JSON.")
             name = f"Unknown taxon_id {taxon_id}"
-        rows.append({"HCID taxon": taxon_id, "name": name})
+        rows.append({"Taxon ID": taxon_id, "Name": name})
 
     table = pd.DataFrame(rows)
     message = f"HCID check completed: sample flagged for {len(warnings)} taxon(s)."
-    return FormattedSection(status=STATUS_OK, table=table, message=message)
+    return FormattedSection(status=STATUS_FLAGGED, table=table, message=message)
+
+def format_hcid_screened(counts: pd.DataFrame) -> FormattedSection:
+    """Build the section for a sample that was screened for HCIDs and not flagged."""
+    table = counts.rename(columns={"taxon_id": "Taxon ID", "name": "Name"})
+    return FormattedSection(
+        status=STATUS_OK,
+        table=table,
+        message="HCID check completed: sample screened and not flagged.",
+    )
 
 def format_metadata(data: pd.DataFrame) -> FormattedSection:
-        """
-        Function to format the metadata of the run. Included are the following fields:
-        •	Climb-id
-        •	Site
-        •	Published date
-        •	Collection date
-        •	Sample source
-        •	Sample type
+    """
+    Function to format the metadata of the run. Included are the following fields:
+    •	Climb-id
+    •	Site
+    •	Published date
+    •	Collection date
+    •	Sample source
+    •	Sample type
 
 
-        Args: 
-            data (pd.DataFrame): dataframe containing the flattened json metadata.
+    Args: 
+        data (pd.DataFrame): dataframe containing the flattened json metadata.
 
-        Returns: 
-            formatted section containing all of the sample metadata. 
-        """
+    Returns: 
+        formatted section containing all of the sample metadata. 
+    """
     if data is not None and not data.empty:
         row = get_single_row(data, "metadata")
     else:
@@ -161,114 +265,136 @@ def format_metadata(data: pd.DataFrame) -> FormattedSection:
             display = format_date(value)
         else:
             display = str(value)
+        rows.append({"Field": label, "Value": display})
 
     return FormattedSection(status=STATUS_OK, table=pd.DataFrame(rows, columns=["Field", "Value"]))
-    
-def format_kraken_genera(data: pd.DataFrame) -> FormattedSection:
+
+def format_kraken_genera(data: pd.DataFrame | None) -> FormattedSection:
     """
-    Format the Kraken genera output for HTML and plotly output.
+    Format the Kraken genera output for HTML output: the top genera by percentage of reads.
 
     Args:
-        data (pd.DataFrame): pandas dataframe of kraken outputs
+        data (pd.DataFrame | None): the ClasPar Kraken genera table, or None if the file was not found.
     """
-    if data is None or data.empty:
-        logger.warning(f"Kraken genus results not available")
-        return FormattedSection(
-            status = STATUS_MISSING, 
-            message = "Kraken genus results not available for this sample."
-        )
-    
-    missing_columns = KRAKEN_GENRA_COLUMNS - set(data.columns)
-    if missing_columns:
-        raise ValueError(f"Expected Kraken columns are missing")
+    nothing = empty_section(
+        data,
+        "Kraken genera",
+        missing_message="Kraken genus results not available for this sample.",
+        no_results_message="Kraken did not classify any reads to genus level.",
+    )
+    if nothing is not None:
+        return nothing
 
-    genera = data.loc[data["rank"] == "G", ["name", "taxon_id", "count"]].copy()
-    genera["percentage"] = pd.to_numeric(genera["percentage"],errors="raise")
-    top_genera = genera.sort_values(by="percentage", ascending=False).head(10)
+    check_columns(data, KRAKEN_GENERA_COLUMNS, "Kraken genera")
 
-    table = top_genera[["taxon_id", "human_readable", "percentage", "count_descendants", "profile"]]
-    table.rename(columns={"taxon_id": "Taxon ID", "human_readable": "Name", "percentage": "Percentage", "count_descendants": "Descendant count", "profile": "Profile"}, inplace=True)
+    genera = data.loc[data["rank"] == "G"].copy()
+    if genera.empty:
+        return FormattedSection(status=STATUS_NO_RESULTS, message="Kraken did not classify any reads to genus level.")
 
-    message = f"Kraken genus results available for {len(genera)} genera, top 10 displayed."
+    # raise over coerce: a bad percentage should stop the run, not quietly drop out of the ranking.
+    genera["percentage"] = pd.to_numeric(genera["percentage"], errors="raise")
+    top_genera = genera.sort_values(by="percentage", ascending=False).head(TOP_N)
+
+    display_columns = {column: label for column, label in KRAKEN_GENERA_COLUMNS.items() if column != "rank"}
+    table = top_genera[list(display_columns)].rename(columns=display_columns).reset_index(drop=True)
+
+    message = f"Kraken genus results available for {len(genera)} genera, top {len(top_genera)} displayed."
     return FormattedSection(status=STATUS_OK, table=table, message=message)
 
-def format_kraken_high_confidence_species(data: pd.DataFrame) -> FormattedSection:
+def format_kraken_species(data: pd.DataFrame | None) -> FormattedSection:
     """
-    Format the Kraken high confidence species output for HTML and plotly output.
+    Format the Kraken species output for HTML output. Every species is kept, ordered by confidence
+    (high first) and then by percentage of reads, so the first page of the table holds the most confident species.
 
     Args:
-        data (pd.DataFrame): pandas dataframe of kraken outputs
+        data (pd.DataFrame | None): the ClasPar Kraken species table, or None if the file was not found.
     """
-    if data is None or data.empty:
-        logger.warning(f"Kraken high confidence species results not available")
-        return FormattedSection(
-            status = STATUS_MISSING, 
-            message = "Kraken high confidence species results not available for this sample."
-        )
-    
-    missing_columns = KRAKEN_COLUMNS - set(data.columns)
-    if missing_columns:
-        raise ValueError(f"Expected Kraken columns are missing")
+    nothing = empty_section(
+        data,
+        "Kraken species",
+        missing_message="Kraken species results not available for this sample.",
+        no_results_message="Kraken did not classify any reads to species level.",
+    )
+    if nothing is not None:
+        return nothing
 
-    species = data.loc[data["rank"] == "S", ["name", "taxon_id", "count"]].copy()
-    species["percentage"] = pd.to_numeric(species["percentage"],errors="raise")
-    top_species = species.sort_values(by="percentage", ascending=False).head(10)
+    check_columns(data, KRAKEN_COLUMNS, "Kraken species")
 
-    table = top_species[["taxon_id", "human_readable", "percentage", "count_descendants", "profile"]]
-    table.rename(columns={"taxon_id": "Taxon ID", "human_readable": "Name", "percentage": "Percentage", "count_descendants": "Descendant count", "profile": "Profile"}, inplace=True)
+    species = data.loc[data["rank"] == "S"].copy()
+    if species.empty:
+        return FormattedSection(status=STATUS_NO_RESULTS, message="Kraken did not classify any reads to species level.")
 
-    message = f"Kraken high confidence species results available for {len(species)} species, top 10 displayed."
+    # raise over coerce: a bad percentage should stop the run, not quietly drop out of the ranking.
+    species["percentage"] = pd.to_numeric(species["percentage"], errors="raise")
+    confidence = species["kraken_confidence"].astype(str).str.strip().str.lower()
+    species["confidence_order"] = confidence.map(KRAKEN_CONFIDENCE_ORDER).fillna(len(KRAKEN_CONFIDENCE_ORDER))
+    species = species.sort_values(by=["confidence_order", "percentage"], ascending=[True, False])
+    n_high = int((confidence == "high").sum())
+
+    display_columns = {column: label for column, label in KRAKEN_COLUMNS.items() if column != "rank"}
+    table = species[list(display_columns)].rename(columns=display_columns).reset_index(drop=True)
+
+    message = f"Kraken species results available for {len(species)} species, {n_high} high confidence."
     return FormattedSection(status=STATUS_OK, table=table, message=message)
 
-def format_sylph_results(data: pd.DataFrame) -> FormattedSelection:
+def format_sylph_results(data: pd.DataFrame | None) -> FormattedSection:
     """
-    Format the sylph output and get it ready for HTML and plotly display. 
+    Format the Sylph output for HTML output, strongest matches first.
 
     Args:
-        Data (pd.Dataframe): pandas dataframe containing the sylph output.
+        data (pd.DataFrame | None): the ClasPar Sylph table, or None if the file was not found.
     """
-    if data is None or data.empty:
-        logger.warning(f"High confidence Sylph results not available.")
-        return FormattedSection(
-            status = STATUS_MISSING,
-            message = "Sylph high confidence results not available for this sample."
-        )
-    missing_columns = SYLPH_COLUMNS - set(data.columns)
-    if missing_columns:
-        raise ValueError(f"Columns missing")
+    nothing = empty_section(
+        data,
+        "Sylph",
+        missing_message="Sylph results not available for this sample.",
+        no_results_message="Sylph did not detect any bacteria or archaea.",
+    )
+    if nothing is not None:
+        return nothing
 
+    check_columns(data, SYLPH_COLUMNS, "Sylph")
 
     sylph_table = data.copy()
-    # Fill in the blank human readable species columns with the human readable data where the human readable species value is NaN 
-    sylph_table["species"] = sylph_table["human_readable"].fillna(sylph_table["human_readable"])
+    # Strain level matches can lack a species name, fall back to the name of the match itself
+    if "human_readable" in sylph_table.columns:
+        sylph_table["species_human_readable"] = sylph_table["species_human_readable"].fillna(
+            sylph_table["human_readable"]
+        )
 
-    sylph_table = sylph_table.sort_values(["effective_coverage", "adjusted_ani"], ascending = False)
+    sylph_table = sylph_table.sort_values(["effective_coverage", "adjusted_ani"], ascending=False)
 
-    # isolate the high confidence species from sylph
-    #TODO: check with Rachael is this is an ok way to do this/if anything should be returned for low confidence. 
+    #TODO: check with Rachael if showing every confidence level is ok, or if only high confidence should be returned.
     confidence = sylph_table["sylph_confidence"].astype(str).str.strip().str.lower()
-    is_high = confidence == "high"
-    n_high = int(sum(is_high))
-    logger.info(f"Sylph results: {n_high} high confidence species found.")
+    n_high = int((confidence == "high").sum())
+    logger.info("Sylph results: %d high confidence species found.", n_high)
 
-    sylph_table = (sylph_table[list(SLYLPH_DISPLAY_COLUMNS)].rename(columns=SLYLPH_DISPLAY_COLUMNS).round(2).reset_index(drop=True))
+    sylph_table = sylph_table[list(SYLPH_COLUMNS)].rename(columns=SYLPH_COLUMNS).round(2).reset_index(drop=True)
 
-    return FormattedSection(status=STATUS_OK, table=sylph_table, message=f"Sylph results available for {len(sylph_table)} species, {n_high} high confidence species found.")
+    message = f"Sylph results available for {len(sylph_table)} species, {n_high} high confidence species found."
+    return FormattedSection(status=STATUS_OK, table=sylph_table, message=message)
 
 SYLPH_TAXON = {"d" : "Domain", "p" : "Phylum", "c" : "Class", "o" : "Order", "f" : "Family", "g" : "Genus", "s" : "Species"}
 RANK_COLUMNS = list(SYLPH_TAXON.values())
 
 def split_sylph_lineage(lineages: pd.Series) -> pd.DataFrame:
     """
-    Splits the gtdb_taxon_string column from sylph outputs to give taxonomic string. 
+    Split the gtdb_taxon_string column from the Sylph output into one column per rank, e.g.
+    d__Bacteria;p__Bacillota;c__Clostridia;o__Oscillospirales;f__Ruminococcaceae;g__Faecalibacterium;s__Faecalibacterium taiwanense
+    gives Domain = Bacteria, Phylum = Bacillota ... Species = Faecalibacterium taiwanense.
+    Ranks missing from a lineage are filled with "Unclassified <rank>".
 
+    Args:
+        lineages (pd.Series): the gtdb_taxon_string column.
+
+    Returns:
+        pd.DataFrame: one row per lineage, one column per rank.
     """
-    # check for nan and balnk cells
-    blank = ""
-    if lineages.isna().any() or (lineages.str.strip() == blank).any():
-        logger.warning(f"na values in slyph taxonomy strings.")
+    if lineages.isna().any() or (lineages.astype(str).str.strip() == "").any():
+        logger.warning("na values in sylph taxonomy strings.")
         raise ValueError("Some sylph rows lack a taxonomy string")
-    
+
+    rows = []
     for lineage in lineages:
         row = {rank: f"Unclassified {rank.lower()}" for rank in RANK_COLUMNS}
         for part in lineage.split(";"):
@@ -277,44 +403,6 @@ def split_sylph_lineage(lineages: pd.Series) -> pd.DataFrame:
                 row[SYLPH_TAXON[prefix]] = name.strip()
         rows.append(row)
     return pd.DataFrame(rows, columns=RANK_COLUMNS)
-
-def format_taxonomy_sylph(data: pd.DataFrame) -> FormattedSelection:
-    """
-    This function will take the taxonomy string from the output sylph csv and return counts of each level.
-    eg. d__Bacteria;p__Bacillota;c__Clostridia;o__Oscillospirales;f__Ruminococcaceae;g__Faecalibacterium;s__Faecalibacterium taiwanense
-    - Domain = Bacteria
-    - Phylum = Bacillota
-    - Class = Clostridia
-    - Order = Oscillospirales
-    - Family = Ruminococcaceae
-    - Genus = Faecalibacterium
-    - Species = Faecalibacterium taiwanense
-    # kingdom seems to be ignored
-
-    Args: 
-        data (pd.DataFrame): the sylph output csv
-    
-    Returns:
-        counts (FormattedSelection): the output counts for each domain.
-    """
-
-    if data is None or data.empty:
-        logger.warning(f"Sylph taxonomies unavailable from {data}.")
-        return FormattedSection(status = STATUS_MISSING, message = "Slyph results unavailable for the selection.")
-
-    missing_columns = SYLPH_TAXONOMY_COLUMNS - set(data.columns)
-    if missing_columns:
-        raise ValueError(f"key information not present")
-
-    sylph_taxonomy = data.copy()
-    sylph_taxonomy = split_sylph_lineage(sylph_taxonomy["gtdb_taxon_string"])
-    # raise over coerce as we want nice and correct plotly sunbursts. 
-    sylph_taxonomy["Taxonomic abundance (%)"] = pd.to_numeric(data["taxonomic_abundance"], errors="raise")
-
-    logger.info("sylph taxonomy: %d genomes in %d phyla", len(sylph_taxonomy), sylph_taxonomy["Phylum"].nunique())
-    return FormattedSection(status=STATUS_OK, table=sylph_taxonomy)
-
-
 
 def summarize_sylph_taxonomy(data: pd.DataFrame | None) -> FormattedSection:
     """
@@ -329,17 +417,16 @@ def summarize_sylph_taxonomy(data: pd.DataFrame | None) -> FormattedSection:
     Returns:
         FormattedSection: the per-genome table, or a missing / no results message.
     """
-    if data is None:
-        logger.warning("sylph taxonomy: no ClasPar Sylph file, result unknown")
-        return FormattedSection(status=STATUS_MISSING, message="Sylph results not available for this sample.")
+    nothing = empty_section(
+        data,
+        "Sylph taxonomy",
+        missing_message="Sylph results not available for this sample.",
+        no_results_message="Sylph did not detect any bacteria or archaea.",
+    )
+    if nothing is not None:
+        return nothing
 
-    if data.empty:
-        logger.info("sylph taxonomy: ClasPar Sylph file is empty")
-        return FormattedSection(status=STATUS_NO_RESULTS, message="Sylph did not detect any bacteria or archaea.")
-
-    missing_columns = SYLPH_TAXONOMY_COLUMNS - set(data.columns)
-    if missing_columns:
-        raise ValueError(f"Sylph data is missing columns: {sorted(missing_columns)}")
+    check_columns(data, SYLPH_TAXONOMY_COLUMNS, "Sylph taxonomy")
 
     # Number the rows 0, 1, 2 ... so they match the rows split_sylph_lineage returns.
     data = data.reset_index(drop=True)
@@ -351,24 +438,55 @@ def summarize_sylph_taxonomy(data: pd.DataFrame | None) -> FormattedSection:
     logger.info("sylph taxonomy: %d genomes in %d phyla", len(sylph_taxonomy), sylph_taxonomy["Phylum"].nunique())
     return FormattedSection(status=STATUS_OK, table=sylph_taxonomy)
 
+def format_viral_aligner(data: pd.DataFrame | None) -> FormattedSection:
+    """
+    Format the viral aligner output for HTML output: the top viruses by score.
 
-    
+    Args:
+        data (pd.DataFrame | None): the ClasPar viral aligner table, or None if the file was not found.
+    """
+    nothing = empty_section(
+        data,
+        "Viral aligner",
+        missing_message="Viral aligner results not available for this sample.",
+        no_results_message="The viral aligner did not detect any viruses.",
+    )
+    if nothing is not None:
+        return nothing
 
-#TODO: add parser for the kraken sunburst
-#TODO: add viral aligner formatter
+    check_columns(data, VIRAL_ALIGNER_COLUMNS, "Viral aligner")
 
+    top_viruses = data.sort_values(["total_score", "coverage_1x", "mapped_reads"], ascending=False).head(TOP_N)
+    table = top_viruses[list(VIRAL_ALIGNER_COLUMNS)].rename(columns=VIRAL_ALIGNER_COLUMNS).reset_index(drop=True)
 
+    message = f"Viral aligner results available for {len(data)} viruses, top {len(top_viruses)} displayed."
+    return FormattedSection(status=STATUS_OK, table=table, message=message)
 
+def format_qc(data: pd.DataFrame | None) -> FormattedSection:
+    """
+    Format the sample QC results for HTML output: one row per metric with its value and QC outcome.
 
+    Args:
+        data (pd.DataFrame | None): the one row QC results table, or None if the file was not found.
+    """
+    if data is None or data.empty:
+        logger.warning("QC results not available")
+        return FormattedSection(status=STATUS_MISSING, message="QC results not available for this sample.")
 
+    check_columns(data, QC_COLUMNS, "QC")
+    row = get_single_row(data, "QC")
 
+    rows = []
+    for metric, label in QC_COLUMNS.items():
+        value = row[metric]
+        outcome = row.get(f"{metric}_qc")
+        rows.append(
+            {
+                "Metric": label,
+                "Value": NOT_RECORDED if is_blank(value) else round(float(value), 2),
+                "QC outcome": NOT_RECORDED if is_blank(outcome) else str(outcome),
+            }
+        )
 
-
-
-
-
-
-
-
-
+    return FormattedSection(status=STATUS_OK, table=pd.DataFrame(rows))
 
