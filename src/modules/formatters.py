@@ -293,7 +293,7 @@ def format_kraken_genera(data: pd.DataFrame | None) -> FormattedSection:
 
     # raise over coerce: a bad percentage should stop the run, not quietly drop out of the ranking.
     genera["percentage"] = pd.to_numeric(genera["percentage"], errors="raise")
-    top_genera = genera.sort_values(by="percentage", ascending=False).head(TOP_N)
+    top_genera = genera.sort_values(by="percentage", ascending=False) #.head(TOP_N)
 
     display_columns = {column: label for column, label in KRAKEN_GENERA_COLUMNS.items() if column != "rank"}
     table = top_genera[list(display_columns)].rename(columns=display_columns).reset_index(drop=True)
