@@ -1,0 +1,30 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<h2>Metagenomics sample report: {{ sample_id }}</h2>
+<div class="line"></div>
+<sub style="color: grey;">Report generated: {{ report_date }}</sub>
+
+<br>
+<br>
+
+{% for section in sections %}
+    <h3>Section {{ section.number }}: {{ section.title }}</h3>
+    <div class="line"></div>
+    <p><strong>About</strong>: {{ section.description }}</p>
+    {{ section.html | safe }}
+    <br>
+{% endfor %}
+
+{% endblock %}
+
+{% block scripts %}
+    <script>
+        $(document).ready(function () {
+            $('.datatable').DataTable({
+                scrollX: true,
+                order: []  // keep the order the formatters put the rows in
+            });
+        });
+    </script>
+{% endblock %}
