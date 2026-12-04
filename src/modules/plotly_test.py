@@ -5,6 +5,7 @@ from modules import formatters
 import pandas as pd
 import plotly.express as px
 
+
 DOMAIN_COLOUR = "#c8c8c8"
 PALETTE = [
     "#8dd3c7", "#c6aa63", "#bebada", "#fb8072", "#80b1d3", "#fdb462",

@@ -148,6 +148,7 @@ def get_single_row(data: pd.DataFrame | None, section: str) -> pd.Series | None:
     return data.iloc[0]
 
 def is_blank(value) -> bool:
+    """Fancy pants blank check"""
     if value is None:
         return True
     if isinstance(value, str):
@@ -161,6 +162,11 @@ def format_date(value) -> str:
     """Format a date as DD/MM/YYYY. Raises ValueError if it cannot be parsed."""
     return pd.to_datetime(value, errors="raise").strftime("%d/%m/%Y")
 
+# TODO: find a real hcid output rather than devscape version
+# TODO: ask rachael about the hcid results..... again because you didn't take notes
+# note on hcid, I found this in devscape in a folder called hcid output, I have assumed that is what it looks like. 
+# It is also assuming the hcid results, per sample are output as three files. 
+
 def format_hcid(counts: pd.DataFrame | None, warnings:list[dict]) -> FormattedSection:
     """
     Format the HCID screening result for HTML output.
@@ -173,6 +179,7 @@ def format_hcid(counts: pd.DataFrame | None, warnings:list[dict]) -> FormattedSe
         counts: the hcid.counts.csv table, or none if not found 
         warnings: the contents of each warning json
     """
+    # columns are defined above and are expected to be present, otherwise something is wrong
     if counts is not None and not counts.empty:
         missing_columns = HCID_COUNTS_COLUMNS - set(counts.columns)
         if missing_columns:

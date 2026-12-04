@@ -1,96 +1,125 @@
 #!/usr/bin/env python3
 
 """
-Example main script that pulls in functions from module(s) and runs the code. Suggested layout
-and example helper functions provided below. These can be amended as required.
+main
 """
 
-# Imports - ordered (can use ruff to do this automatically)
 import argparse
+import datetime
+import json
 import logging
 import sys
+from pathlib import Path
 
-from modules import input_loaders
-from modules import analysis_fields
-from modules import make_html
-from modules import formatters
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+from plotly.offline import get_plotlyjs_version
+
+from modules import formatters, input_loaders, make_html, plotly_test
+
+logger = logging.getLogger(__name__)
 
 
-# Arg parse setup
-def get_args():
-    """Get command line arguments. Arguments can be added or removed as
-    required. It is however recommended to keep the arguments below as
-    a minimum for development purposes."""
-    parser = argparse.ArgumentParser(
-        prog="mscape script",
-        description="""Example script layout
-        for code that will be integrated into mscape. This can be used
-        as a template and amended as required.
-        """,
+TEMPLATE_DIR = Path(__file__).resolve().parents[1] / "reports" / "templates"
+
+# chart name in the config -> (input it needs, function that draws it)
+CHARTS = {
+    "sylph_sunburst": ("sylph", lambda data: plotly_test.plot_sylph_sunburst(formatters.summarize_sylph_taxonomy(data))),
+    "kraken_genus_sunburst": ("kraken_genera", plotly_test.plot_kraken_genus_sunburst),
+    "kraken_species_sunburst": ("kraken_species", plotly_test.plot_kraken_species_sunburst),
+}
+
+def chart_html(name: str, inputs: dict) -> str:
+    """The chart as an HTML fragment, or "" when the sample has no data for it."""
+    input_key, draw = CHARTS[name]
+    data = inputs[input_key]
+    if data is None or data.empty:
+        logger.info("Chart %s skipped: no %s data", name, input_key)
+        return ""
+    return draw(data).update_layout(height=650).to_html(full_html=False, include_plotlyjs=False)
+
+def render_report(config: dict, sample_id: str, inputs: dict) -> str:
+    """Render the sections listed in the config, in the config's order, for one sample."""
+    formatted = make_html.build_sections(inputs)
+    sections = []
+    for number, entry in enumerate(config["sections"], start=1):
+        sections.append(
+            {
+                "number": number,
+                "title": entry["title"],
+                "description": entry["description"],
+                "html": formatted[entry["key"]].to_html(datatable=entry.get("datatable", True)),
+                "chart_html": chart_html(entry["chart"], inputs) if "chart" in entry else "",
+            }
+        )
+
+    env = Environment(loader=FileSystemLoader(TEMPLATE_DIR), autoescape=select_autoescape(["html"]))
+    return env.get_template("mock_report.html").render(
+        report_title=config["report_title"],
+        report_description=config["report_description"],
+        report_info=config["project"],
+        report_owner=f"{config['author']} | {config['contact']}",
+        sample_id=sample_id,
+        report_date=datetime.datetime.now().strftime("%Y.%m.%d"),
+        plotly_version=get_plotlyjs_version(),
+        sections=sections,
     )
-    parser.add_argument("--input", "-i", type=str, required=True, help="Sample ID")
-    parser.add_argument("--output", "-o", type=str, required=True, help="Folder to save results to")
-    parser.add_argument(
-        "--server",
-        "-s",
-        type=str,
-        required=True,
-        choices=["mscape", "synthscape"],
-        help="Specify server code is being run on - helpful if developing on synthscape and running on mscape",
-    )
-    parser.add_argument(
-        "--dry-run",
-        "-d",
-        required=False,
-        action="store_true",
-        help="Use this option if code includes a step that writes to onyx so that it can be tested",
-    )
 
+def generate_report(folder: str, sample_id: str, output: Path, config_path: str, metadata_path: str | None = None) -> None:
+    config = json.loads(Path(config_path).read_text(encoding="utf-8"))
+    metadata = Path(metadata_path) if metadata_path else Path(folder) / f"{sample_id}_metadata.json"
+    inputs = input_loaders.load_sample_inputs(Path(folder), sample_id, metadata)
+    output.write_text(render_report(config, sample_id, inputs), encoding="utf-8")
+
+
+def get_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Make the per-sample HTML report from report_config.json.")
+    parser.add_argument("--input", "-i", required=True, help="Folder holding the sample's output files")
+    parser.add_argument("--sample-id", "-s", required=True, help="CLIMB ID, used as the file name prefix")
+    parser.add_argument("--output", "-o", required=True, help="HTML file to write")
+    parser.add_argument("--config", "-c", default="report_config.json", help="Report config (default: %(default)s)")
+    parser.add_argument("--metadata", "-m", default=None, help="Sample metadata JSON (default: <input>/<sample-id>_metadata.json)")
+    parser.add_argument("--log-file", "-l", default=None, help="Log file (default: the output path with a .log suffix)")
+    parser.add_argument("--verbose", "-v", action="store_true", help="Also log DEBUG messages to the log file")
     return parser.parse_args()
 
 
-# Logger set up
-def set_up_logger(stdout_file):
-    """Example logger set up which can be amended as required. In this example,
-    all logging messages go to a stdout log file, and error messages also go to
-    stderr log. If the component runs correctly, stderr is empty. The logger is
-    set to append mode so logs from older runs are not overwritten.
+def set_up_logger(log_file: Path, verbose: bool = False) -> logging.Logger:
+    """
+    Log everything (INFO, or DEBUG if verbose) to the log file in append mode, so older runs are kept,
+    and send warnings and errors to stderr so they show in the terminal.
     """
     logger = logging.getLogger()
-    logger.setLevel(logging.DEBUG)
-    formatter = logging.Formatter("[%(asctime)s] %(levelname)s: %(message)s")
+    logger.setLevel(logging.DEBUG if verbose else logging.INFO)
+    logger.handlers.clear()  # avoid duplicate lines if this is called twice
+    formatter = logging.Formatter("[%(asctime)s] %(levelname)s %(name)s: %(message)s")
 
-    out_handler = logging.FileHandler(stdout_file, mode="a")
-    out_handler.setFormatter(formatter)
-    logger.addHandler(out_handler)
+    file_handler = logging.FileHandler(log_file, mode="a", encoding="utf-8")
+    file_handler.setFormatter(formatter)
+    logger.addHandler(file_handler)
 
+    console_handler = logging.StreamHandler(sys.stderr)
+    console_handler.setLevel(logging.WARNING)
+    console_handler.setFormatter(formatter)
+    logger.addHandler(console_handler)
     return logger
 
 
-# Main function
-def main():
-    "Main function description here"
+def main() -> int:
+    args = get_args()
+    output = Path(args.output)
+    log_file = Path(args.log_file) if args.log_file else output.with_suffix(".log")
+    set_up_logger(log_file, args.verbose)
 
-    # Retrieve command line arguments:
-    args = get_args()  # noqa: F841
-
-    # Set up log file:
-    log_file = "path/to/logfile/mscape-template_logfile.txt"
-    set_up_logger(log_file)
-
-    # Add in rest of code including logging messages:
-    logging.info(
-        "mscape template code beginning"
-    )  # Example only - add more informative logging messages
-
-    # Additional code in here
-
-    # Write to logs if component finished successfully (or not):
-    logging.info("mscape template code successfully completed")
-
-    return
+    logger.info("Report for %s starting: input=%s config=%s", args.sample_id, args.input, args.config)
+    try:
+        generate_report(args.input, args.sample_id, output, args.config, args.metadata)
+    except Exception:
+        # logger.exception records the traceback in the log file as well as the terminal
+        logger.exception("Report for %s failed", args.sample_id)
+        return 1
+    logger.info("Report for %s written to %s", args.sample_id, output)
+    return 0
 
 
-# Run
 if __name__ == "__main__":
     sys.exit(main())

@@ -9,10 +9,12 @@ from modules.input_loaders import load_sample_inputs
 
 logger = logging.getLogger(__name__)
 
+# Identify the template directory and find Mike's sample report
 TEMPLATE_DIR = Path(__file__).resolve().parents[1] / "reports" / "templates"
 TEMPLATE_NAME = "sample_report.html"
 
-# (title, description, whether the table gets DataTables search / paging), in report order
+# (title, description, whether the table gets DataTables search / paging), in report order. 
+# TODO: fix the input for metadata, qc and hcid. 
 SECTION_LAYOUT = {
     "metadata": ("Sample metadata", "Details of the sample as recorded in Onyx.", False),
     "qc": ("QC metrics", "Read level quality control for the sample.", False),

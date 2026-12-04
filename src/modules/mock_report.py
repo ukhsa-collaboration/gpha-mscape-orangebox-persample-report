@@ -4,6 +4,7 @@ Mock per-sample report driven by report_config.json.
 Run from the project root:
     PYTHONPATH=src python -m modules.mock_report -i tests/data -s C-9CFBA3A157 -o mock_report.html
 """
+
 import argparse
 import datetime
 import json
@@ -23,7 +24,6 @@ CHARTS = {
     "kraken_species_sunburst": ("kraken_species", plotly_test.plot_kraken_species_sunburst),
 }
 
-
 def chart_html(name: str, inputs: dict) -> str:
     """The chart as an HTML fragment, or "" when the sample has no data for it."""
     input_key, draw = CHARTS[name]
@@ -31,7 +31,6 @@ def chart_html(name: str, inputs: dict) -> str:
     if data is None or data.empty:
         return ""
     return draw(data).update_layout(height=650).to_html(full_html=False, include_plotlyjs=False)
-
 
 def render_report(config: dict, sample_id: str, inputs: dict) -> str:
     """Render the sections listed in the config, in the config's order, for one sample."""
@@ -60,13 +59,11 @@ def render_report(config: dict, sample_id: str, inputs: dict) -> str:
         sections=sections,
     )
 
-
 def main(folder: str, sample_id: str, output: str, config_path: str, metadata_path: str | None = None) -> None:
     config = json.loads(Path(config_path).read_text(encoding="utf-8"))
     metadata = Path(metadata_path) if metadata_path else None
     inputs = input_loaders.load_sample_inputs(Path(folder), sample_id, metadata)
     Path(output).write_text(render_report(config, sample_id, inputs), encoding="utf-8")
-
 
 def get_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Make a mock per-sample HTML report from report_config.json.")
@@ -76,7 +73,6 @@ def get_args() -> argparse.Namespace:
     parser.add_argument("--config", "-c", default="report_config.json", help="Report config (default: %(default)s)")
     parser.add_argument("--metadata", "-m", default=None, help="Sample metadata JSON, if there is one")
     return parser.parse_args()
-
 
 if __name__ == "__main__":
     args = get_args()
