@@ -1,0 +1,54 @@
+{
+    "report_title": "Metagenomics sample report",
+    "report_description": "This is an HTML summary of an mSCAPE metagenomics sample.",
+    "project": "mSCAPE",
+    "author": "GPHA",
+    "contact": "GenomicsPublicHealthAnalysis@ukhsa.gov.uk",
+    "sections": [
+        {
+            "key": "metadata",
+            "title": "Sample metadata",
+            "description": "Details of the sample as recorded in Onyx.",
+            "datatable": false
+        },
+        {
+            "key": "qc",
+            "title": "QC metrics",
+            "description": "Read level quality control for the sample.",
+            "datatable": false
+        },
+        {
+            "key": "hcid",
+            "title": "HCID screening",
+            "description": "Screening for high consequence infectious disease taxa.",
+            "datatable": false
+        },
+        {
+            "key": "kraken_genera",
+            "title": "Kraken: genera",
+            "description": "Genera with the highest share of all reads.",
+            "datatable": true,
+            "chart": "kraken_genus_sunburst"
+        },
+        {
+            "key": "kraken_species",
+            "title": "Kraken: species",
+            "description": "All species, highest confidence and share of reads first.",
+            "datatable": true,
+            "chart": "kraken_species_sunburst"
+        },
+        {
+            "key": "sylph",
+            "title": "Sylph: bacteria and archaea",
+            "description": "Genome level matches, strongest coverage first. Abundance is a percentage of the genomes Sylph detected.",
+            "datatable": true,
+            "chart": "sylph_sunburst"
+        },
+        {
+            "key": "viral_aligner",
+            "title": "Viral aligner: top viruses",
+            "description": "Viruses with the highest alignment score.",
+            "datatable": true
+        }
+    ]
+}
