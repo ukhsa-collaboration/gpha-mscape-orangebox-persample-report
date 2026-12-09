@@ -95,8 +95,6 @@ class FormattedSection:
         self.table = table
         self.message = message
 
-#TODO: check the to html and empty table sections
-
     def to_html(self, datatable: bool = True) -> str:
         """
         Render the section as an HTML fragment: a status badge, the message and the table (if any).
@@ -108,13 +106,17 @@ class FormattedSection:
         Returns:
             str: the HTML fragment, ready to be dropped into the report layout unescaped.
         """
+        # look up the status badges from STATUS_BADGES dictionary
         colour, label = STATUS_BADGES[self.status]
+        # unpack and assign colour and label
         parts = [f'<span class="badge bg-{colour}">{label}</span>']
+        # if a section has a message, append it and add a <p> tag either side. 
         if self.message:
             parts.append(f"<p>{html.escape(self.message)}</p>")
+            # if the table has any rows, render it
         if not self.table.empty:
             classes = "table table-striped" + (" datatable" if datatable else "")
-            # to_html escapes cell contents by default
+            # to_html escapes cell contents by default, classes applies the class string
             parts.append(self.table.to_html(index=False, classes=classes, border=0, na_rep="", justify="left"))
         return "\n".join(parts)
 
@@ -132,7 +134,8 @@ def empty_section(data: pd.DataFrame | None, name: str, missing_message: str, no
     return None
 
 def check_columns(data: pd.DataFrame, required, name: str) -> None:
-    """Raise if any of the required columns are missing from the data."""
+    """Raise if any of the required columns are missing from the data.
+    Columns are largely defined above. """
     missing_columns = set(required) - set(data.columns)
     if missing_columns:
         raise ValueError(f"{name}: expected columns are missing: {sorted(missing_columns)}")
@@ -259,6 +262,7 @@ def format_metadata(data: pd.DataFrame) -> FormattedSection:
         row = get_single_row(data, "metadata")
     else:
         logger.warning("metadata is not present in the sample output")
+        # we can see the clever formatted section here. 
         return FormattedSection(status = STATUS_MISSING, message="Sample metadata not found for this sample")
 
     rows = []
@@ -295,6 +299,7 @@ def format_kraken_genera(data: pd.DataFrame | None) -> FormattedSection:
 
     check_columns(data, KRAKEN_GENERA_COLUMNS, "Kraken genera")
 
+    # where rank is genus copy to genera, or return a formatted section if empty. 
     genera = data.loc[data["rank"] == "G"].copy()
     if genera.empty:
         return FormattedSection(status=STATUS_NO_RESULTS, message="Kraken did not classify any reads to genus level.")

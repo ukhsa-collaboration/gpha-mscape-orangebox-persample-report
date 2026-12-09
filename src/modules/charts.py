@@ -136,7 +136,7 @@ def plot_sylph_sunburst(taxonomy: formatters.FormattedSection) -> go.Figure:
     return fig
 
 
-def plot_kraken_sunburst(table: pd.DataFrame, ranks: list[str]):
+def plot_kraken_sunburst(table: pd.DataFrame, ranks: list[str]) -> go.Figure:
     """Two-ring Kraken sunburst (parent rank inside, child rank outside), sized by percentage of reads.
 
     Expects the ClasPar Kraken table: human_readable is the child and
@@ -161,11 +161,11 @@ def plot_kraken_sunburst(table: pd.DataFrame, ranks: list[str]):
     return fig
 
 
-def plot_kraken_genus_sunburst(genera: pd.DataFrame):
+def plot_kraken_genus_sunburst(genera: pd.DataFrame) -> go.Figure:
     return plot_kraken_sunburst(genera, ["Family", "Genus"])
 
 
-def plot_kraken_species_sunburst(species: pd.DataFrame):
+def plot_kraken_species_sunburst(species: pd.DataFrame) -> go.Figure:
     # Species rows whose parent is "unclassified <Genus>" are grouped under that genus.
     table = species.assign(parent_human_readable=species["parent_human_readable"].str.removeprefix("unclassified "))
     return plot_kraken_sunburst(table, ["Genus", "Species"])
