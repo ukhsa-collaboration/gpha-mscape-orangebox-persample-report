@@ -14,7 +14,7 @@ TEMPLATE_DIR = Path(__file__).resolve().parents[1] / "reports" / "templates"
 TEMPLATE_NAME = "sample_report.html"
 
 # (title, description, whether the table gets DataTables search / paging), in report order. 
-# TODO: fix the input for metadata, qc and hcid. 
+# TODO: fix the input for hcid. 
 SECTION_LAYOUT = {
     "metadata": ("Sample metadata", "Details of the sample as recorded in Onyx.", False),
     "qc": ("QC metrics", "Read level quality control for the sample.", False),

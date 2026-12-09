@@ -14,7 +14,7 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from plotly.offline import get_plotlyjs_version
 
-from modules import formatters, input_loaders, make_html, plotly_test
+from modules import formatters, input_loaders, make_html, charts
 
 logger = logging.getLogger(__name__)
 
@@ -23,9 +23,9 @@ TEMPLATE_DIR = Path(__file__).resolve().parents[1] / "reports" / "templates"
 
 # chart name in the config -> (input it needs, function that draws it)
 CHARTS = {
-    "sylph_sunburst": ("sylph", lambda data: plotly_test.plot_sylph_sunburst(formatters.summarize_sylph_taxonomy(data))),
-    "kraken_genus_sunburst": ("kraken_genera", plotly_test.plot_kraken_genus_sunburst),
-    "kraken_species_sunburst": ("kraken_species", plotly_test.plot_kraken_species_sunburst),
+    "sylph_sunburst": ("sylph", lambda data: charts.plot_sylph_sunburst(formatters.summarize_sylph_taxonomy(data))),
+    "kraken_genus_sunburst": ("kraken_genera", charts.plot_kraken_genus_sunburst),
+    "kraken_species_sunburst": ("kraken_species", charts.plot_kraken_species_sunburst),
 }
 
 def chart_html(name: str, inputs: dict) -> str:

@@ -39,6 +39,7 @@ SYLPH_COLUMNS = {
 SYLPH_TAXONOMY_COLUMNS = {
     "gtdb_taxon_string": "Taxonomy",
     "taxonomic_abundance": "Taxonomic abundance (%)",
+    "sylph_confidence": "Confidence",
 }
 
 KRAKEN_COLUMNS = {
@@ -441,6 +442,7 @@ def summarize_sylph_taxonomy(data: pd.DataFrame | None) -> FormattedSection:
     sylph_taxonomy = split_sylph_lineage(data["gtdb_taxon_string"])
     # raise over coerce: a bad abundance should stop the run, not quietly drop out of the sunburst.
     sylph_taxonomy["Taxonomic abundance (%)"] = pd.to_numeric(data["taxonomic_abundance"], errors="raise")
+    sylph_taxonomy["Confidence"] = data["sylph_confidence"].astype(str).str.strip().str.lower()
 
     logger.info("sylph taxonomy: %d genomes in %d phyla", len(sylph_taxonomy), sylph_taxonomy["Phylum"].nunique())
     return FormattedSection(status=STATUS_OK, table=sylph_taxonomy)
