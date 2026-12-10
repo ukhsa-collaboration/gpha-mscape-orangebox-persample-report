@@ -1,29 +1,40 @@
-from pathlib import Path
 import zlib
-from modules import input_loaders
-from modules import formatters
+from pathlib import Path
+
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+
+from modules import formatters, input_loaders
 
 # grey
 DOMAIN_COLOUR = "#c8c8c8"
 # ugly bugly hex colours
 PALETTE = [
-    "#8dd3c7", "#c6aa63", "#bebada", "#fb8072", "#80b1d3", "#fdb462",
-    "#b3de69", "#fccde5", "#bc80bd", "#ccebc5", "#3fa33f",
+    "#8dd3c7",
+    "#c6aa63",
+    "#bebada",
+    "#fb8072",
+    "#80b1d3",
+    "#fdb462",
+    "#b3de69",
+    "#fccde5",
+    "#bc80bd",
+    "#ccebc5",
+    "#3fa33f",
 ]
 # Fixed colours for specific phyla; any phylum not listed gets a palette colour. (moslty because the biggest phyla kept getting the ugly yellow.)
 PHYLUM_COLOURS = {
     "Bacillota": "#43b185",
 }
 
+
 def lighten(hex_colour: str, amount: float) -> str:
-    """Mix a hex colour with white; amount 0 = unchanged, 1 = white. 
+    """Mix a hex colour with white; amount 0 = unchanged, 1 = white.
     Taking each hex colour as a string, slicing the string into the rgb elements (red, green, blue) (two by two).
-    Take each and use int to read as a hex number (a1 == 161 for instane as a = 10 * 16 then add the one; 3f is 3 * 16 + 15, so 63). 
+    Take each and use int to read as a hex number (a1 == 161 for instane as a = 10 * 16 then add the one; 3f is 3 * 16 + 15, so 63).
     """
-    rgb = [int(hex_colour[i:i + 2], 16) for i in (1, 3, 5)]
+    rgb = [int(hex_colour[i : i + 2], 16) for i in (1, 3, 5)]
     # colour gets closer to 255 (white) with amount, so the lower the amount, the darker it stays (the original colour in PALETTE)
     return "#" + "".join(f"{round(c + (255 - c) * amount):02x}" for c in rgb)
 
@@ -32,15 +43,15 @@ def node_paths(trace) -> list[list[str]]:
     """Labels from the top ring down to each node, e.g. ["Bacteria", "Bacillota"].
 
     Built from the parent links rather than splitting ids on "/", because taxon
-    names can contain a "/" themselves. In essence it references the location of the current node in refertence to the root. 
+    names can contain a "/" themselves. In essence it references the location of the current node in refertence to the root.
 
     Args:
         trace: sunburst trace object
     Returns:
         list of paths to each node
     """
-    labels = dict(zip(trace.ids, trace.labels))
-    parents = dict(zip(trace.ids, trace.parents))
+    labels = dict(zip(trace.ids, trace.labels, strict=True))
+    parents = dict(zip(trace.ids, trace.parents, strict=True))
     paths = []
     for node_id in trace.ids:
         path = []
@@ -58,20 +69,22 @@ def phylum_colour(phylum: str) -> str:
     Returns:
         hex colour string
     """
-    # either assign the phylum colour or pick from the palette. zlib.crc32 gives a stable index. by dividing it by len(PALETTE) we get a valid index position out of 11. 
+    # either assign the phylum colour or pick from the palette. zlib.crc32 gives a stable index. by dividing it by len(PALETTE) we get a valid index position out of 11.
     return PHYLUM_COLOURS.get(phylum) or PALETTE[zlib.crc32(phylum.encode()) % len(PALETTE)]
+
 
 NO_HIGH_CONFIDENCE_MESSAGE = "No high confidence sylph assignments - (check button for All Results)"
 
+
 def sylph_sunburst_trace(table: pd.DataFrame) -> px.sunburst:
     """One styled Sylph sunburst trace (Domain to Species), sized by taxonomic abundance.
-    
+
     Args:
         table: formatted Sylph table
     Returns:
         sunburst trace
     """
-    # RANK_COLUMNS are derived from SYLPH_TAXON, the taxonomic ranks that are decoded from the csv by fromatters.split_sylph_lineage(). 
+    # RANK_COLUMNS are derived from SYLPH_TAXON, the taxonomic ranks that are decoded from the csv by fromatters.split_sylph_lineage().
 
     trace = px.sunburst(table, path=formatters.RANK_COLUMNS, values="Taxonomic abundance (%)").data[0]
     colors = []
@@ -91,47 +104,57 @@ def sylph_sunburst_trace(table: pd.DataFrame) -> px.sunburst:
 
     trace.customdata = ranks
     # assign the rings to the colour dict and the outlines as white
-    trace.marker = dict(colors=colors, line=dict(color="white", width=1))
-    # hover display will show the label, Rank: and abundance 
-    trace.hovertemplate = (
-        "%{label}<br>Rank: %{customdata[0]}<br>Taxonomic abundance (%): %{value:.2f}%<extra></extra>"
-    )
+    trace.marker = {"colors": colors, "line": {"color": "white", "width": 1}}
+    # hover display will show the label, Rank: and abundance
+    trace.hovertemplate = "%{label}<br>Rank: %{customdata[0]}<br>Taxonomic abundance (%): %{value:.2f}%<extra></extra>"
     return trace
 
 
 def plot_sylph_sunburst(taxonomy: formatters.FormattedSection) -> go.Figure:
     """Sunburst of Sylph taxonomy with buttons to switch between all results and high confidence only.
-    
+
     Args:
         taxonomy: formatted Sylph section
     Returns:
         figure (graph object figure)
     """
     table = taxonomy.table
-    # filter for high confidence claspar results from sylph. 
+    # filter for high confidence claspar results from sylph.
     high = table[table["Confidence"] == "high"]
 
     fig = go.Figure(sylph_sunburst_trace(table))
     all_visible = [True]
     high_visible = [False]
     if high.empty:
-        # Nothing to draw: show an annotation instead of an empty chart. 
-        high_layout = {"annotations": [dict(text=NO_HIGH_CONFIDENCE_MESSAGE, x=0.5, y=0.5, xref="paper", yref="paper", showarrow=False, font=dict(size=18))]}
+        # Nothing to draw: show an annotation instead of an empty chart.
+        high_layout = {
+            "annotations": [
+                {
+                    "text": NO_HIGH_CONFIDENCE_MESSAGE,
+                    "x": 0.5,
+                    "y": 0.5,
+                    "xref": "paper",
+                    "yref": "paper",
+                    "showarrow": False,
+                    "font": {"size": 18},
+                }
+            ]
+        }
     else:
         fig.add_trace(sylph_sunburst_trace(high).update(visible=False))
         all_visible.append(False)
         high_visible.append(True)
         high_layout = {"annotations": []}
 
-    # Define the buttons for visible and invisible. 
+    # Define the buttons for visible and invisible.
     buttons = [
-        dict(label="All results", method="update", args=[{"visible": all_visible}, {"annotations": []}]),
-        dict(label="High confidence results", method="update", args=[{"visible": high_visible}, high_layout]),
+        {"label": "All results", "method": "update", "args": [{"visible": all_visible}, {"annotations": []}]},
+        {"label": "High confidence results", "method": "update", "args": [{"visible": high_visible}, high_layout]},
     ]
     # Add the buttons to the layout
     fig.update_layout(
-        margin=dict(t=30, l=0, r=0, b=0),
-        updatemenus=[dict(type="buttons", direction="down", showactive=True, active=0, buttons=buttons)],
+        margin={"t": 30, "l": 0, "r": 0, "b": 0},
+        updatemenus=[{"type": "buttons", "direction": "down", "showactive": True, "active": 0, "buttons": buttons}],
     )
     return fig
 
@@ -143,9 +166,7 @@ def plot_kraken_sunburst(table: pd.DataFrame, ranks: list[str]) -> go.Figure:
     parent_human_readable is the parent.
     """
     parent, child = ranks
-    table = table.rename(
-        columns={"parent_human_readable": parent, "human_readable": child, "percentage": "Reads (%)"}
-    )
+    table = table.rename(columns={"parent_human_readable": parent, "human_readable": child, "percentage": "Reads (%)"})
     fig = px.sunburst(table, path=ranks, values="Reads (%)")
     trace = fig.data[0]
     colors, node_ranks = [], []
@@ -155,9 +176,9 @@ def plot_kraken_sunburst(table: pd.DataFrame, ranks: list[str]) -> go.Figure:
         colors.append(lighten(phylum_colour(parts[0]), 0.15 * (len(parts) - 1)))
 
     trace.customdata = node_ranks
-    trace.marker = dict(colors=colors, line=dict(color="white", width=1))
+    trace.marker = {"colors": colors, "line": {"color": "white", "width": 1}}
     trace.hovertemplate = "%{label}<br>Rank: %{customdata[0]}<br>Reads (%): %{value:.2f}%<extra></extra>"
-    fig.update_layout(margin=dict(t=30, l=0, r=0, b=0))
+    fig.update_layout(margin={"t": 30, "l": 0, "r": 0, "b": 0})
     return fig
 
 

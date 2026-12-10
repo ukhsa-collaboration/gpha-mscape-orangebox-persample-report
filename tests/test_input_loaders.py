@@ -1,8 +1,16 @@
-import pandas as pd
 from pathlib import Path
 
+import pandas as pd
+
 from modules.formatters import format_metadata
-from modules.input_loaders import load_json, normalize_json, load_claspar_csv, load_sample_inputs, load_qc_results, load_metadata
+from modules.input_loaders import (
+    load_claspar_csv,
+    load_json,
+    load_metadata,
+    load_qc_results,
+    load_sample_inputs,
+    normalize_json,
+)
 
 
 def test_input_loaders():
@@ -15,13 +23,15 @@ def test_input_loaders():
     assert isinstance(normalized_df, pd.DataFrame)
     assert len(normalized_df) == 1
 
+
 def test_json_loader():
     test_json_path = Path(__file__).parent / "data" / "C-TEST.claspar-krakenbacteria.analysis_fields.json"
     loaded_data = load_json(test_json_path)
     assert loaded_data["devscape_records"] == ["C-TEST"]
 
+
 def test_load_claspar_csv():
-    test_csv_path = Path(__file__).parent / "data"  / "C-TEST_kraken_processed_species.csv"
+    test_csv_path = Path(__file__).parent / "data" / "C-TEST_kraken_processed_species.csv"
     assert load_claspar_csv(test_csv_path) is not None
     assert load_claspar_csv(test_csv_path).shape[0] > 0
 
@@ -39,6 +49,7 @@ def test_load_metadata_and_format():
 
     assert load_metadata(path.parent / "missing.json") is None
 
+
 def test_load_qc_results():
     qc_folder = Path(__file__).parent / "data"
 
@@ -50,11 +61,13 @@ def test_load_qc_results():
 
     assert load_qc_results(qc_folder / "missing_qc_results.json") is None
 
+
 def test_load_sample_inputs_loads_qc():
     qc_folder = Path(__file__).parent / "data" / "qc"
     result = load_sample_inputs(qc_folder, "TEST")
     assert isinstance(result["qc"], pd.DataFrame)
     assert result["qc"].loc[0, "percentage_host_qc"] == "Pass"
+
 
 def test_load_sample_inputs():
     test_folder = Path(__file__).parent / "data"
@@ -63,8 +76,14 @@ def test_load_sample_inputs():
     result = load_sample_inputs(test_folder, sample_id)
 
     assert set(result) == {
-        "metadata", "qc", "hcid_counts", "hcid_warnings",
-        "kraken_genera", "kraken_species", "sylph", "viral_aligner",
+        "metadata",
+        "qc",
+        "hcid_counts",
+        "hcid_warnings",
+        "kraken_genera",
+        "kraken_species",
+        "sylph",
+        "viral_aligner",
     }
 
     for key in ("kraken_genera", "kraken_species", "sylph", "viral_aligner"):
@@ -76,5 +95,3 @@ def test_load_sample_inputs():
     assert result["qc"] is None
     assert result["hcid_counts"] is None
     assert result["hcid_warnings"] == []
-
-

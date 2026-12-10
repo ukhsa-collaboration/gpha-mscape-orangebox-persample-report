@@ -17,11 +17,11 @@ KRAKEN_CONFIDENCE_ORDER = {"high": 0, "medium": 1, "low": 2}
 # add in the metadata fields
 METADATA_FIELDS = {
     "climb_id": "CLIMB ID",
-    "site": "Site", 
-    "published_date": "Published date", 
-    "collection_date": "Collection date", 
-    "sample_source": "Sample source", 
-    "sample_type": "Sample type"
+    "site": "Site",
+    "published_date": "Published date",
+    "collection_date": "Collection date",
+    "sample_source": "Sample source",
+    "sample_type": "Sample type",
 }
 METADATA_DATE_FIELDS = {"published_date", "collection_date"}
 
@@ -87,11 +87,13 @@ STATUS_BADGES = {
     STATUS_MISSING: ("secondary", "Not available"),
 }
 
+
 class FormattedSection:
     """
     FormattedSection is a class aimed at providing a consistent way to show status, tables and messages in the report.
-    Each of the fomatter functions will return an instance of this object and in trun it will be rendered in the report. 
+    Each of the fomatter functions will return an instance of this object and in trun it will be rendered in the report.
     """
+
     def __init__(self, status: str, table: pd.DataFrame | None = None, message: str = ""):
         self.status = status
         if table is None:
@@ -114,7 +116,7 @@ class FormattedSection:
         colour, label = STATUS_BADGES[self.status]
         # unpack and assign colour and label
         parts = [f'<span class="badge bg-{colour}">{label}</span>']
-        # if a section has a message, append it and add a <p> tag either side. 
+        # if a section has a message, append it and add a <p> tag either side.
         if self.message:
             parts.append(f"<p>{html.escape(self.message)}</p>")
             # if the table has any rows, render it
@@ -124,7 +126,10 @@ class FormattedSection:
             parts.append(self.table.to_html(index=False, classes=classes, border=0, na_rep="", justify="left"))
         return "\n".join(parts)
 
-def empty_section(data: pd.DataFrame | None, name: str, missing_message: str, no_results_message: str) -> FormattedSection | None:
+
+def empty_section(
+    data: pd.DataFrame | None, name: str, missing_message: str, no_results_message: str
+) -> FormattedSection | None:
     """
     Return the section to show when there is nothing to tabulate, or None if there is data.
     None (file not found) is a missing result; an empty table (file found, no rows) is no results.
@@ -138,12 +143,14 @@ def empty_section(data: pd.DataFrame | None, name: str, missing_message: str, no
         return FormattedSection(status=STATUS_NO_RESULTS, message=no_results_message)
     return None
 
+
 def check_columns(data: pd.DataFrame, required, name: str) -> None:
     """Raise if any of the required columns are missing from the data.
-    Columns are largely defined above. """
+    Columns are largely defined above."""
     missing_columns = set(required) - set(data.columns)
     if missing_columns:
         raise ValueError(f"{name}: expected columns are missing: {sorted(missing_columns)}")
+
 
 def get_single_row(data: pd.DataFrame | None, section: str) -> pd.Series | None:
     """
@@ -156,6 +163,7 @@ def get_single_row(data: pd.DataFrame | None, section: str) -> pd.Series | None:
         raise ValueError(f"{section}: expected data for one sample, got {len(data)} rows")
     return data.iloc[0]
 
+
 def is_blank(value) -> bool:
     """Fancy pants blank check"""
     if value is None:
@@ -167,25 +175,28 @@ def is_blank(value) -> bool:
     except (TypeError, ValueError):  # lists and other containers
         return False
 
+
 def format_date(value) -> str:
     """Format a date as DD/MM/YYYY. Raises ValueError if it cannot be parsed."""
     return pd.to_datetime(value, errors="raise").strftime("%d/%m/%Y")
 
+
 # TODO: find a real hcid output rather than devscape version
 # TODO: ask rachael about the hcid results..... again because you didn't take notes
-# note on hcid, I found this in devscape in a folder called hcid output, I have assumed that is what it looks like. 
-# It is also assuming the hcid results, per sample are output as three files. 
+# note on hcid, I found this in devscape in a folder called hcid output, I have assumed that is what it looks like.
+# It is also assuming the hcid results, per sample are output as three files.
 
-def format_hcid(counts: pd.DataFrame | None, warnings:list[dict]) -> FormattedSection:
+
+def format_hcid(counts: pd.DataFrame | None, warnings: list[dict]) -> FormattedSection:
     """
     Format the HCID screening result for HTML output.
 
-    1. If any warning.json present -> flagged, list taxa and report. 
+    1. If any warning.json present -> flagged, list taxa and report.
     2. Else hcid.counts.csv found -> screened and not flagged
-    3. Else (nothing found) - Error or HCID check not run, result not available. 
+    3. Else (nothing found) - Error or HCID check not run, result not available.
 
-    Args: 
-        counts: the hcid.counts.csv table, or none if not found 
+    Args:
+        counts: the hcid.counts.csv table, or none if not found
         warnings: the contents of each warning json
     """
     # columns are defined above and are expected to be present, otherwise something is wrong
@@ -207,16 +218,17 @@ def format_hcid(counts: pd.DataFrame | None, warnings:list[dict]) -> FormattedSe
     logger.warning("HCID check not run or no results available.")
     return FormattedSection(status=STATUS_MISSING, message="HCID screening result not available for this sample.")
 
+
 def format_hcid_flagged(counts: pd.DataFrame | None, warnings: list[dict]) -> FormattedSection:
     """
-    Build the flagged message and table for the HCID section. 
+    Build the flagged message and table for the HCID section.
     Look up taxon counts in the counts table if available, otherwise just report the taxon_id.
     """
-    names = {} # taxon_id -> HCID name; such as 33278 = AI-A infection H7N9. 
+    names = {}  # taxon_id -> HCID name; such as 33278 = AI-A infection H7N9.
 
-    # find taxon and name for each warning and add to the table. 
-    if counts is not None and not counts.empty: 
-        names = dict(zip(counts["taxon_id"], counts["name"]))
+    # find taxon and name for each warning and add to the table.
+    if counts is not None and not counts.empty:
+        names = dict(zip(counts["taxon_id"], counts["name"], strict=True))
     else:
         logger.error("HCID counts table not available, will report taxon_id only for flagged taxa.")
 
@@ -237,6 +249,7 @@ def format_hcid_flagged(counts: pd.DataFrame | None, warnings: list[dict]) -> Fo
     message = f"HCID check completed: sample flagged for {len(warnings)} taxon(s)."
     return FormattedSection(status=STATUS_FLAGGED, table=table, message=message)
 
+
 def format_hcid_screened(counts: pd.DataFrame) -> FormattedSection:
     """Build the section for a sample that was screened for HCIDs and not flagged."""
     table = counts.rename(columns={"taxon_id": "Taxon ID", "name": "Name"})
@@ -245,6 +258,7 @@ def format_hcid_screened(counts: pd.DataFrame) -> FormattedSection:
         table=table,
         message="HCID check completed: sample screened and not flagged.",
     )
+
 
 def format_metadata(data: pd.DataFrame) -> FormattedSection:
     """
@@ -257,18 +271,18 @@ def format_metadata(data: pd.DataFrame) -> FormattedSection:
     •	Sample type
 
 
-    Args: 
+    Args:
         data (pd.DataFrame): dataframe containing the flattened json metadata.
 
-    Returns: 
-        formatted section containing all of the sample metadata. 
+    Returns:
+        formatted section containing all of the sample metadata.
     """
     if data is not None and not data.empty:
         row = get_single_row(data, "metadata")
     else:
         logger.warning("metadata is not present in the sample output")
-        # we can see the clever formatted section here. 
-        return FormattedSection(status = STATUS_MISSING, message="Sample metadata not found for this sample")
+        # we can see the clever formatted section here.
+        return FormattedSection(status=STATUS_MISSING, message="Sample metadata not found for this sample")
 
     rows = []
     # retrieve the metadata fields
@@ -285,6 +299,7 @@ def format_metadata(data: pd.DataFrame) -> FormattedSection:
         rows.append({"Field": label, "Value": display})
 
     return FormattedSection(status=STATUS_OK, table=pd.DataFrame(rows, columns=["Field", "Value"]))
+
 
 def format_kraken_genera(data: pd.DataFrame | None) -> FormattedSection:
     """
@@ -304,20 +319,21 @@ def format_kraken_genera(data: pd.DataFrame | None) -> FormattedSection:
 
     check_columns(data, KRAKEN_GENERA_COLUMNS, "Kraken genera")
 
-    # where rank is genus copy to genera, or return a formatted section if empty. 
+    # where rank is genus copy to genera, or return a formatted section if empty.
     genera = data.loc[data["rank"] == "G"].copy()
     if genera.empty:
         return FormattedSection(status=STATUS_NO_RESULTS, message="Kraken did not classify any reads to genus level.")
 
     # raise over coerce: a bad percentage should stop the run, not quietly drop out of the ranking.
     genera["percentage"] = pd.to_numeric(genera["percentage"], errors="raise")
-    top_genera = genera.sort_values(by="percentage", ascending=False) #.head(TOP_N)
+    top_genera = genera.sort_values(by="percentage", ascending=False)  # .head(TOP_N)
 
     display_columns = {column: label for column, label in KRAKEN_GENERA_COLUMNS.items() if column != "rank"}
     table = top_genera[list(display_columns)].rename(columns=display_columns).reset_index(drop=True)
 
     message = f"Kraken genus results available for {len(genera)} genera, top {len(top_genera)} displayed."
     return FormattedSection(status=STATUS_OK, table=table, message=message)
+
 
 def format_kraken_species(data: pd.DataFrame | None) -> FormattedSection:
     """
@@ -355,6 +371,7 @@ def format_kraken_species(data: pd.DataFrame | None) -> FormattedSection:
     message = f"Kraken species results available for {len(species)} species, {n_high} high confidence."
     return FormattedSection(status=STATUS_OK, table=table, message=message)
 
+
 def format_sylph_results(data: pd.DataFrame | None) -> FormattedSection:
     """
     Format the Sylph output for HTML output, strongest matches first.
@@ -382,7 +399,7 @@ def format_sylph_results(data: pd.DataFrame | None) -> FormattedSection:
 
     sylph_table = sylph_table.sort_values(["effective_coverage", "adjusted_ani"], ascending=False)
 
-    #TODO: check with Rachael if showing every confidence level is ok, or if only high confidence should be returned.
+    # TODO: check with Rachael if showing every confidence level is ok, or if only high confidence should be returned.
     confidence = sylph_table["sylph_confidence"].astype(str).str.strip().str.lower()
     n_high = int((confidence == "high").sum())
     logger.info("Sylph results: %d high confidence species found.", n_high)
@@ -392,8 +409,10 @@ def format_sylph_results(data: pd.DataFrame | None) -> FormattedSection:
     message = f"Sylph results available for {len(sylph_table)} species, {n_high} high confidence species found."
     return FormattedSection(status=STATUS_OK, table=sylph_table, message=message)
 
-SYLPH_TAXON = {"d" : "Domain", "p" : "Phylum", "c" : "Class", "o" : "Order", "f" : "Family", "g" : "Genus", "s" : "Species"}
+
+SYLPH_TAXON = {"d": "Domain", "p": "Phylum", "c": "Class", "o": "Order", "f": "Family", "g": "Genus", "s": "Species"}
 RANK_COLUMNS = list(SYLPH_TAXON.values())
+
 
 def split_sylph_lineage(lineages: pd.Series) -> pd.DataFrame:
     """
@@ -421,6 +440,7 @@ def split_sylph_lineage(lineages: pd.Series) -> pd.DataFrame:
                 row[SYLPH_TAXON[prefix]] = name.strip()
         rows.append(row)
     return pd.DataFrame(rows, columns=RANK_COLUMNS)
+
 
 def summarize_sylph_taxonomy(data: pd.DataFrame | None) -> FormattedSection:
     """
@@ -457,6 +477,7 @@ def summarize_sylph_taxonomy(data: pd.DataFrame | None) -> FormattedSection:
     logger.info("sylph taxonomy: %d genomes in %d phyla", len(sylph_taxonomy), sylph_taxonomy["Phylum"].nunique())
     return FormattedSection(status=STATUS_OK, table=sylph_taxonomy)
 
+
 def format_viral_aligner(data: pd.DataFrame | None) -> FormattedSection:
     """
     Format the viral aligner output for HTML output: the top viruses by score.
@@ -480,6 +501,7 @@ def format_viral_aligner(data: pd.DataFrame | None) -> FormattedSection:
 
     message = f"Viral aligner results available for {len(data)} viruses, top {len(top_viruses)} displayed."
     return FormattedSection(status=STATUS_OK, table=table, message=message)
+
 
 def format_qc(data: pd.DataFrame | None) -> FormattedSection:
     """

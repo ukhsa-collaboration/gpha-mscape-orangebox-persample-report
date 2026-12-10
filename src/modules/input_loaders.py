@@ -11,30 +11,31 @@ logger = logging.getLogger(__name__)
 
 def load_json(path: Path) -> dict:
     """
-    Load a json file and return the contents as a dictionary. 
-    
-    Args: 
+    Load a json file and return the contents as a dictionary.
+
+    Args:
         path (Path): Path to the JSON file.
 
     Returns:
         dict: The contents of the JSON file as a dictionary.
     """
     try:
-        with open(path, 'r') as f:
+        with Path(path).open() as f:
             data = json.load(f)
     except Exception as e:
         logging.error(f"Error loading JSON file from {path}: {e}")
         raise
     return data
 
+
 def normalize_json(data: dict) -> pd.DataFrame:
     """
-    Function takes dict data and normalizes it into a pandas DataFrame. 
+    Function takes dict data and normalizes it into a pandas DataFrame.
     It also normalizes any nested fields specified in the methods list.
 
     Args:
         data (dict): The input data to be normalized.
-    
+
     Returns:
         pd.DataFrame: A DataFrame containing the normalized data.
     """
@@ -83,6 +84,7 @@ def load_hcid_outputs(folder: Path) -> tuple[pd.DataFrame | None, list[dict]]:
 
     return counts, warnings
 
+
 def load_claspar_csv(path: Path) -> pd.DataFrame | None:
     """
     Load a ClasPar processed CSV (Kraken, Sylph or viral aligner).
@@ -111,6 +113,7 @@ def load_claspar_csv(path: Path) -> pd.DataFrame | None:
     logger.info("Loaded %d rows from %s", len(data), path)
     return data
 
+
 def load_qc_results(path: Path) -> pd.DataFrame | None:
     """
     Load the flat {CLIMB-ID}_qc_results.json written by mscape-sample-qc.
@@ -127,6 +130,7 @@ def load_qc_results(path: Path) -> pd.DataFrame | None:
         return None
     return normalize_json(load_json(path))
 
+
 def load_metadata(path: Path | None) -> pd.DataFrame | None:
     """
     Load the sample metadata JSON (flattened, one row).
@@ -141,6 +145,7 @@ def load_metadata(path: Path | None) -> pd.DataFrame | None:
         logger.warning("Metadata file not found: %s", path)
         return None
     return normalize_json(load_json(Path(path)))
+
 
 # load all the inputs!
 def load_sample_inputs(folder: Path, sample_id: str, metadata_path: Path | None = None) -> dict:
@@ -172,5 +177,3 @@ def load_sample_inputs(folder: Path, sample_id: str, metadata_path: Path | None 
         "sylph": load_claspar_csv(folder / f"{sample_id}_sylph_processed.csv"),
         "viral_aligner": load_claspar_csv(folder / f"{sample_id}_viral_aligner_processed.csv"),
     }
- 
-
