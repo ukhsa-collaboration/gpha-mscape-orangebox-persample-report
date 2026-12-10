@@ -88,6 +88,10 @@ STATUS_BADGES = {
 }
 
 class FormattedSection:
+    """
+    FormattedSection is a class aimed at providing a consistent way to show status, tables and messages in the report.
+    Each of the fomatter functions will return an instance of this object and in trun it will be rendered in the report. 
+    """
     def __init__(self, status: str, table: pd.DataFrame | None = None, message: str = ""):
         self.status = status
         if table is None:
@@ -127,6 +131,7 @@ def empty_section(data: pd.DataFrame | None, name: str, missing_message: str, no
     """
     if data is None:
         logger.warning("%s: output not found", name)
+        # I know I probably should have used a class method for these repetitive lines.
         return FormattedSection(status=STATUS_MISSING, message=missing_message)
     if data.empty:
         logger.info("%s: output is empty", name)
@@ -503,4 +508,3 @@ def format_qc(data: pd.DataFrame | None) -> FormattedSection:
         )
 
     return FormattedSection(status=STATUS_OK, table=pd.DataFrame(rows))
-

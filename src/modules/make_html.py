@@ -1,3 +1,12 @@
+"""
+The build html report for a sample script exists to create an HTML page from sample outputs. 
+
+IMPORTANT INFORMATION!!!!!!!! - every key that build_sections returns must exist in SECTION LAYOUT.   
+
+This module uses the formatters to take the raw data fgrom input_loaders and load it section by section in the order defined in SECTION_LAYOUT for the report.
+
+"""
+
 import datetime
 import logging
 from pathlib import Path
@@ -28,7 +37,7 @@ SECTION_LAYOUT = {
 
 def build_sections(inputs: dict) -> dict[str, formatters.FormattedSection]:
     """
-    Run every formatter on the loaded inputs.
+    Run every formatter on the loaded inputs. Each formatter will return a formatted section. 
 
     Args:
         inputs (dict): the output of input_loaders.load_sample_inputs.
@@ -39,6 +48,8 @@ def build_sections(inputs: dict) -> dict[str, formatters.FormattedSection]:
     return {
         "metadata": formatters.format_metadata(inputs["metadata"]),
         "qc": formatters.format_qc(inputs["qc"]),
+        # HCID is the only formatted section which will take two inputs, based on the hcid flags I found before. It takes counts and warnings. 
+        #  TODO: check rachael is happy with warning status when done. 
         "hcid": formatters.format_hcid(inputs["hcid_counts"], inputs["hcid_warnings"]),
         "kraken_genera": formatters.format_kraken_genera(inputs["kraken_genera"]),
         "kraken_species": formatters.format_kraken_species(inputs["kraken_species"]),
@@ -50,8 +61,10 @@ def build_sections(inputs: dict) -> dict[str, formatters.FormattedSection]:
 def render_sections(sections: dict[str, formatters.FormattedSection]) -> list[dict]:
     """Turn the formatted sections into the title / description / HTML fragments the template loops over."""
     rendered = []
+    # Loop over sections in order of SECTION_LAYOUT
     for number, (key, section) in enumerate(sections.items(), start=1):
         title, description, datatable = SECTION_LAYOUT[key]
+        # Get layout info for this section
         rendered.append(
             {
                 "number": number,

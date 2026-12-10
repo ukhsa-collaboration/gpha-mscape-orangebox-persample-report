@@ -142,6 +142,7 @@ def load_metadata(path: Path | None) -> pd.DataFrame | None:
         return None
     return normalize_json(load_json(Path(path)))
 
+# load all the inputs!
 def load_sample_inputs(folder: Path, sample_id: str, metadata_path: Path | None = None) -> dict:
     """
     Load every input the per-sample report needs from one sample's output folder.
