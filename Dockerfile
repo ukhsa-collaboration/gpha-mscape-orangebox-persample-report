@@ -1,7 +1,8 @@
-FROM python:3.12
+
 
 ADD . /app
 WORKDIR /app
-RUN pip install .
+RUN pip install --no-cache-dir .
 
-CMD ["qc_sample"]
+
+CMD ["per_sample_report", "--help"]

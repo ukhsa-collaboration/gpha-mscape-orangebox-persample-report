@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <style>
+            .header-section {
+                border-width: 15px 5% 0px 5%;
+                border-style: solid;
+                border-color: white;
+                padding: 5px;
+                text-align: center;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+            }
+            .main-section {
+                border-width: 5px 5% 20px 5%;
+                border-style: solid;
+                border-color: white;
+                padding: 5px;
+            }
+            h2, h3 {
+                text-align:left;
+            }
+            .line {
+                color: rgb(228, 0, 70);
+                border: 2px solid;
+                opacity: 1;
+            }
+            .sub-section {
+                border-width: 5px 450px 20px 450px;
+            }
+            </style>
+        <!-- <title>" mSCAPE | Metagenomics Surveillance Collaboration and Analysis Programme "</title> -->
+    </head>
+        <body>
+            <div class="header-section">
+                <img src="https://mscape.climb.ac.uk/assets/ukhsa-D3ALQtUF.png" alt="UKHSA Logo" width="350" height="50" style="float:left">
+                <img src="https://mscape.climb.ac.uk/assets/uob-x-wOTsHX.jpg" alt="university of Birmingham Logo" width="350" height="100">
+                <img src="https://mscape.climb.ac.uk/assets/uoe-B1pJNj36.png" alt="University of Edinburgh Logo" width="350" height="60" style="float:right">
+            </div>
+            <div class="main-section">
+                <h1>mSCAPE</h1>
+                <h4 class="text-muted"></h4> The Metagenomics Surveillance Collaboration and Analysis Programme</h4>
+                <br>
+                <br>
+                <head>
+                    <!-- <title>{{ title }}</title> -->
+                    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.1/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-+0n0xVW2eSR5OomGNYDnhzAbDsOXxcvSN1TPprVMTNDbiYZCxYbOOl7+AMvyTG2x" crossorigin="anonymous">
+                    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.10.25/css/dataTables.bootstrap5.css">
+                </head>
+        <!-- <body> -->
+            <div class="sub-section">
+                <!-- <h1>{{ title }}</h1>
+                <hr> -->
+                {% block content %}{% endblock %}
+            </div>
+            <script type="text/javascript" charset="utf8" src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+            <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.10.25/js/jquery.dataTables.js"></script>
+            <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.10.25/js/dataTables.bootstrap5.js"></script>
+            {% block scripts %}
+                <script>
+                    $(document).ready(function () {
+                    $('#data').DataTable({
+                        scrollX: true
+                    });
+                    });
+                </script>
+            {% endblock %}
+        </body>
+        </div>
+    </body>
+</html>

@@ -1,14 +1,21 @@
-[project] # Update all fields in this section
-name = "mscape_template"  # Change this to your package - it must match module name in src
-dynamic = ["version"]  # Change the version in __init__.py in the package directory.
-description = "Short description here"
-authors = [{name = "Author name", email = "email.address@example.com"}]
+[project]
+name = "mscape-per-sample-report"
+dynamic = ["version"]  # The version is set in src/modules/__init__.py.
+description = "Per-sample HTML report of mSCAPE Orange Box results (QC, HCID, Kraken, Sylph, viral aligner)."
+authors = [{name = "GPHA", email = "GenomicsPublicHealthAnalysis@ukhsa.gov.uk"}]
 requires-python = ">=3.12"
 # Pin versions of possibly unstable dependencies or packages (especially internal)
-dependencies = ["pandas", "pyyaml", "climb-onyx-client"]  
+dependencies = ["pandas", "pyyaml", "climb-onyx-client", "jinja2", "plotly"]
 
 [tool.setuptools.dynamic]
-version = {attr = "mscape_template.__version__"} # Add package name here to get version
+version = {attr = "modules.__version__"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["modules*"]
+
+[tool.setuptools.package-data]
+modules = ["templates/*.html", "report_config.json"]
 
 [project.optional-dependencies] # Dependencies for developers only - add more if required
 dev = ["ruff", "pytest", "pre-commit"]
@@ -17,8 +24,8 @@ dev = ["ruff", "pytest", "pre-commit"]
 requires = ["setuptools"]
 build-backend = "setuptools.build_meta"
 
-[project.scripts] # Update with main repo script here
-qc_sample = "mscape_template.mscape_script:main"
+[project.scripts]
+per_sample_report = "modules.main:main"
 
 [tool.ruff.lint] # Lint rules to follow - add or delete if required
 select = [
@@ -41,6 +48,9 @@ select = [
 ]
 
 ignore = ["E501"] # Lint rules to ignore - add or remove as required
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
 
 [tool.ruff]
 line-length = 120
