@@ -3,7 +3,7 @@ import pytest
 
 from modules import formatters as f
 from modules.input_loaders import load_sample_inputs
-from modules.make_html import build_sections, make_html
+from modules.make_html import build_sections, load_config, make_html
 
 QC_ROW = {
     "total_reads": 70,
@@ -107,7 +107,7 @@ def test_full_report_with_only_some_files(tmp_path):
     assert inputs["kraken_genera"] is None
     assert inputs["sylph"].empty
 
-    page = make_html("C-1", build_sections(inputs))
+    page = make_html(load_config(), "C-1", build_sections(inputs), inputs)
     assert "C-1" in page
     assert "Total reads" in page
     assert "Sylph did not detect any bacteria or archaea." in page

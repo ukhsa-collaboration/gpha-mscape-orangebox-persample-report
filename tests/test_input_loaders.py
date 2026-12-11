@@ -50,23 +50,18 @@ def test_load_metadata_and_format():
     assert load_metadata(path.parent / "missing.json") is None
 
 
-def test_load_qc_results():
-    qc_folder = Path(__file__).parent / "data"
+QC_FILE = Path(__file__).parent / "data" / "C-TEST_qc_results.json"
 
-    qc = load_qc_results(qc_folder / "C-TEST_qc_results.json")
-    assert isinstance(qc, pd.DataFrame)
+
+def test_load_qc_results_reads_one_row():
+    qc = load_qc_results(QC_FILE)
     assert len(qc) == 1
     assert qc.loc[0, "total_reads"] == 70
     assert qc.loc[0, "total_reads_qc"] == "Fail"
 
-    assert load_qc_results(qc_folder / "missing_qc_results.json") is None
 
-
-def test_load_sample_inputs_loads_qc():
-    qc_folder = Path(__file__).parent / "data" / "qc"
-    result = load_sample_inputs(qc_folder, "TEST")
-    assert isinstance(result["qc"], pd.DataFrame)
-    assert result["qc"].loc[0, "percentage_host_qc"] == "Pass"
+def test_load_qc_results_missing_file_gives_none():
+    assert load_qc_results(QC_FILE.parent / "missing_qc_results.json") is None
 
 
 def test_load_sample_inputs():
@@ -86,12 +81,12 @@ def test_load_sample_inputs():
         "viral_aligner",
     }
 
-    for key in ("kraken_genera", "kraken_species", "sylph", "viral_aligner"):
+    # Every input with a file in the folder loads as a non-empty table, QC included
+    for key in ("kraken_genera", "kraken_species", "sylph", "viral_aligner", "qc"):
         assert isinstance(result[key], pd.DataFrame)
         assert len(result[key]) > 0
 
-    # Inputs without a file in the folder load as None / empty
+    # Inputs without a file load as None / empty. Metadata is None because no metadata path was passed.
     assert result["metadata"] is None
-    assert result["qc"] is None
     assert result["hcid_counts"] is None
     assert result["hcid_warnings"] == []
