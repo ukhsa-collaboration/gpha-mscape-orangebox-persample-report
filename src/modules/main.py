@@ -1,85 +1,44 @@
 #!/usr/bin/env python3
 
 """
-main
+Command line entry point for the per-sample report.
+
+Installed as the `per_sample_report` command (see [project.scripts] in pyproject.toml). It reads the arguments,
+sets up logging, then hands over to make_html.make_sample_report, which builds and writes the report.
 """
 
 import argparse
-import datetime
-import json
 import logging
 import sys
 from pathlib import Path
 
-from jinja2 import Environment, FileSystemLoader, select_autoescape
-from plotly.offline import get_plotlyjs_version
-
-from modules import charts, formatters, input_loaders, make_html
+from modules import make_html
 
 logger = logging.getLogger(__name__)
 
 
-TEMPLATE_DIR = Path(__file__).resolve().parent / "templates"
-DEFAULT_CONFIG = Path(__file__).resolve().parent / "report_config.json"
-
-# chart name in the config -> (input it needs, function that draws it)
-CHARTS = {
-    "sylph_sunburst": ("sylph", lambda data: charts.plot_sylph_sunburst(formatters.summarize_sylph_taxonomy(data))),
-    "kraken_genus_sunburst": ("kraken_genera", charts.plot_kraken_genus_sunburst),
-    "kraken_species_sunburst": ("kraken_species", charts.plot_kraken_species_sunburst),
-}
-
-
-def chart_html(name: str, inputs: dict) -> str:
-    """The chart as an HTML fragment, or "" when the sample has no data for it."""
-    input_key, draw = CHARTS[name]
-    data = inputs[input_key]
-    if data is None or data.empty:
-        logger.info("Chart %s skipped: no %s data", name, input_key)
-        return ""
-    return draw(data).update_layout(height=650).to_html(full_html=False, include_plotlyjs=False)
-
-
-def render_report(config: dict, sample_id: str, inputs: dict) -> str:
-    """Render the sections listed in the config, in the config's order, for one sample."""
-    formatted = make_html.build_sections(inputs)
-    sections = []
-    for number, entry in enumerate(config["sections"], start=1):
-        sections.append(
-            {
-                "number": number,
-                "title": entry["title"],
-                "description": entry["description"],
-                "html": formatted[entry["key"]].to_html(datatable=entry.get("datatable", True)),
-                "chart_html": chart_html(entry["chart"], inputs) if "chart" in entry else "",
-            }
-        )
-
-    env = Environment(loader=FileSystemLoader(TEMPLATE_DIR), autoescape=select_autoescape(["html"]))
-    return env.get_template("sample_report.html").render(
-        report_title=config["report_title"],
-        report_description=config["report_description"],
-        report_info=config["project"],
-        report_owner=f"{config['author']} | {config['contact']}",
-        sample_id=sample_id,
-        report_date=datetime.datetime.now().strftime("%Y.%m.%d"),
-        plotly_version=get_plotlyjs_version(),
-        sections=sections,
-    )
-
-
 def generate_report(
     folder: str, sample_id: str, output: Path, config_path: str | None = None, metadata_path: str | None = None
-) -> None:
-    config_path = Path(config_path) if config_path else DEFAULT_CONFIG
-    config = json.loads(config_path.read_text(encoding="utf-8"))
+) -> Path:
+    """
+    Write the report for one sample. The metadata JSON defaults to <folder>/<sample_id>_metadata.json.
+
+    Args:
+        folder (str): The sample's output folder.
+        sample_id (str): The CLIMB ID.
+        output (Path): Where to write the HTML file.
+        config_path (str | None): A report config JSON. None uses the report_config.json installed with the code.
+        metadata_path (str | None): Path to the sample metadata JSON.
+
+    Returns:
+        Path: the report that was written.
+    """
     metadata = Path(metadata_path) if metadata_path else Path(folder) / f"{sample_id}_metadata.json"
-    inputs = input_loaders.load_sample_inputs(Path(folder), sample_id, metadata)
-    output.write_text(render_report(config, sample_id, inputs), encoding="utf-8")
+    return make_html.make_sample_report(Path(folder), sample_id, output, config_path, metadata)
 
 
 def get_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Make the per-sample HTML report from report_config.json.")
+    parser = argparse.ArgumentParser(description="Make the per-sample HTML report.")
     parser.add_argument("--input", "-i", required=True, help="Folder holding the sample's output files")
     parser.add_argument("--sample-id", "-s", required=True, help="CLIMB ID, used as the file name prefix")
     parser.add_argument("--output", "-o", required=True, help="HTML file to write")
