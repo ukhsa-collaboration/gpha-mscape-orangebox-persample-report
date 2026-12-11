@@ -8,6 +8,7 @@ It has the following sections:
 
 - Metadata
 - QC results
+- HCID screening
 - Kraken results (genera and species), with Plotly sunburst charts
 - Sylph results, with a Plotly sunburst chart (buttons switch between all results and high confidence only)
 - Viral aligner results
@@ -42,9 +43,10 @@ A section needs three things: a formatter, a line in `build_sections`, and an en
 
 1. **Write a formatter in `formatters.py`.** It takes your loaded data and returns a `FormattedSection`, which is what the HTML uses. Handle the missing and empty cases (use the existing `empty_section` helper), as the other formatters do.
 2. **Register it in `build_sections` in `make_html.py`.** Add a line that calls your formatter on the matching input. The key you choose is the name used everywhere else.
-3. **Add it to the config.** In `report_config.json`, add an entry to `sections` with the same `key`, plus a `title`, a `description`, and optionally `datatable` (true or false) and `chart`. The report shows sections in the order they are listed here.
-4. **Add it to `SECTION_LAYOUT` in `make_html.py`.** This holds the same title and description for the `make_sample_report` path, which doesn't read the config. Keep it in step with the config.
+3. **Add it to the config.** In `src/modules/report_config.json`, add an entry to `sections` with the same `key`, plus a `title`, a `description`, and optionally `datatable` (true or false) and `chart`. The report shows sections in the order they are listed here.
 
 If your section needs a new input file, also add it to `load_sample_inputs` in `input_loaders.py`.
 
-To add a chart, write the plot function in `charts.py`, then add it to the `CHARTS` dict in `main.py`. The `chart` value in the config **must** match the name you give it there.
+To add a chart, write the plot function in `charts.py`, then add it to the `CHARTS` dict in `make_html.py`. The `chart` value in the config **must** match the name you give it there.
+
+If a config `key` or `chart` doesn't match the code, the report stops with an error naming the unknown value (`check_config` in `make_html.py`).
