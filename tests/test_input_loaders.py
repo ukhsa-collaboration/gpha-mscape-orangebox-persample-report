@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -48,6 +49,14 @@ def test_load_metadata_and_format():
     assert table["Collection date"] == "01/01/2020"
 
     assert load_metadata(path.parent / "missing.json") is None
+
+
+def test_load_metadata_accepts_python_style_methods(tmp_path):
+    # Samplesheet rows store Onyx fields like "methods" as Python-style text (single quotes), not JSON.
+    path = tmp_path / "C-1_metadata.json"
+    path.write_text(json.dumps({"climb_id": "C-1", "site": "synthscape", "methods": "{'coverage': '10x'}"}))
+    result = load_metadata(path)
+    assert result.loc[0, "site"] == "synthscape"
 
 
 QC_FILE = Path(__file__).parent / "data" / "C-TEST_qc_results.json"

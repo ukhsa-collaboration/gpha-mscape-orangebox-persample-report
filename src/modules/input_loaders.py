@@ -144,7 +144,10 @@ def load_metadata(path: Path | None) -> pd.DataFrame | None:
     if path is None or not Path(path).is_file():
         logger.warning("Metadata file not found: %s", path)
         return None
-    return normalize_json(load_json(Path(path)))
+    # The metadata is a flat Onyx record: the report only reads plain fields (site, dates, ...) from it.
+    # Its "methods" field arrives from the samplesheet as Python-style text with single quotes, not JSON,
+    # so it must not go through normalize_json, which would try to decode it and fail.
+    return pd.json_normalize(load_json(Path(path)), sep="_")
 
 
 # load all the inputs!
