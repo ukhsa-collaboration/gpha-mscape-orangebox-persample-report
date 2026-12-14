@@ -75,7 +75,7 @@ def test_qc_table_has_outcomes():
 
 def test_hcid_flagged_uses_counts_names():
     counts = pd.DataFrame({"taxon_id": [33278], "name": ["AI-A infection H7N9"]})
-    section = f.format_hcid(counts, [{"taxon_id": 33278}])
+    section = f.format_hcid(counts, [{"taxid": "33278"}])
     assert section.status == f.STATUS_FLAGGED
     assert section.table.iloc[0]["Name"] == "AI-A infection H7N9"
     assert f.format_hcid(counts, []).status == f.STATUS_OK

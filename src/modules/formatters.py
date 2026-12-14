@@ -146,7 +146,16 @@ def empty_section(
 
 def check_columns(data: pd.DataFrame, required, name: str) -> None:
     """Raise if any of the required columns are missing from the data.
-    Columns are largely defined above."""
+    Columns are largely defined above.
+
+    Args:
+        data: the DataFrame to check
+        required: list of required columns
+        name: section name
+    Raises:
+        ValueError: if any required columns are missing
+    """
+
     missing_columns = set(required) - set(data.columns)
     if missing_columns:
         raise ValueError(f"{name}: expected columns are missing: {sorted(missing_columns)}")
@@ -156,6 +165,13 @@ def get_single_row(data: pd.DataFrame | None, section: str) -> pd.Series | None:
     """
     Return the only row of a per-sample DataFrame, None if there is no data, or raise if there are several lines.
     Enforces the assumption that each section of the report is per-sample, so there should be only one row of data.
+
+    Args:
+        data: the DataFrame to check
+        section: name of the section for error messages
+
+    Returns:
+        the single row or None
     """
     if data is None or data.empty:
         return None
@@ -223,20 +239,30 @@ def format_hcid_flagged(counts: pd.DataFrame | None, warnings: list[dict]) -> Fo
     """
     Build the flagged message and table for the HCID section.
     Look up taxon counts in the counts table if available, otherwise just report the taxon_id.
+
+    Scylla's check_hcid.py writes the taxon ID to the warning JSON under "taxid", as text, while pandas reads
+    the counts CSV's "taxon_id" column as numbers, so both are compared as text.
+
+    Args:
+        counts: the hcid.counts.csv table, or None
+        warnings: list of warning JSONs
+
+    Returns:
+        FormattedSection with flagged info
     """
     names = {}  # taxon_id -> HCID name; such as 33278 = AI-A infection H7N9.
 
     # find taxon and name for each warning and add to the table.
     if counts is not None and not counts.empty:
-        names = dict(zip(counts["taxon_id"], counts["name"], strict=True))
+        names = dict(zip(counts["taxon_id"].astype(str), counts["name"], strict=True))
     else:
         logger.error("HCID counts table not available, will report taxon_id only for flagged taxa.")
 
     rows = []
     for warning in warnings:
-        if "taxon_id" not in warning:
-            raise ValueError(f"Warning JSON missing 'taxon_id': {warning}")
-        taxon_id = warning["taxon_id"]
+        if "taxid" not in warning:
+            raise ValueError(f"Warning JSON missing 'taxid': {warning}")
+        taxon_id = str(warning["taxid"])
         name = names.get(taxon_id)
 
         if name is None:
