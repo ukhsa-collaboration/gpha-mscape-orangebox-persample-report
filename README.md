@@ -1,13 +1,14 @@
 # per-sample HTML report generator
 
-This repository is a series of functions to generate an HTML report for each mSCAPE processed metagenomics sample. 
-This will include QC metrics, run metadata (tool versions ect.), bacterial content, boolean inicating presence of HCIDs and their identities, viral content and possibly fungal content. 
+This generates an HTML report for each mSCAPE processed metagenomics sample. It summarises the outputs of the Orange Box Pipeline and the Scylla HCID check and will be used to present metagenomics data to clinicians familiar with metagenomic data.
+
+This report will include QC metrics, run metadata, hcid status, bacterial content, viral content from the viral aligner.
 
 ---------------------
-# mscape per sample report
+# mscape per sample report sections
 
-This is an HTML generation project, taking individual sample outputs from the mSCAPE pipelines, formatting them and outputting them into a summary HTML that clinicians can read. It includes the following sections:
-- Sample metadata summary:
+The full report includes the following sections:
+- **Sample metadata summary**:
 
     - Climb-id
     - Site
@@ -15,76 +16,140 @@ This is an HTML generation project, taking individual sample outputs from the mS
     - Collection date
     - Sample source
     - Sample type
+    - Blank fields will be shown as "not recorded"
 
-- Sample QC metrics:
+- **Sample QC metrics**:
 
     - Total reads
     - Percentage spike in
     - Percentage host
     - Percentage unclassified
     - Percentage genus
-- HCID status:
+- **HCID status**:
 
-    - Statement of 'sample flagged as HCID or sample did not flag anything. 
-    This will also output the flagged organisms. 
+    - Statement of 'sample flagged as HCID or sample did not flag anything.
+    This will also output the flagged organisms. The output is derived from Scylla's automated HCID check.
 
-- Classifier outputs:
+### Classifier outputs:
 
-    - Kraken:
-        - Kraken results; normalized to number of reads. 
-        - Kraken sunbursts showing genus level and species level resolution of relative bacterial abundance. Done by % of reads. 
-    - Sylph
-        - Sylph results for bacterial classification normalised to the bacterial read fraction. This is sorted by effective coverage and taxonomic abundance (%)
-        - Sylph results displayed in the form of a sunburst plot using taxanomic abundance as the plotting score. 
-    - Viral aligner
-        - Viral aligner results, top ten hits. This is sorted by total score, coverage and mapped reads. 
+- **Kraken**:
+    - The kraken resutls are sorted into two segments **genus and species level**
+    - Kraken results; normalized to number of reads. The genera results are sorted by number of reads. The species level results are sorted first by confidence (high first), then by percentage of reads.
+    - Kraken sunbursts showing genus level and species level resolution of relative bacterial abundance. Done by % of reads.
+- **Sylph**
+    - Sylph results for bacterial classification normalised to the bacterial read fraction. This is sorted by effective coverage and taxonomic abundance (%)
+    - Sylph results displayed in the form of a sunburst plot using taxanomic abundance as the plotting score.
+- **Viral aligner**
+    - Viral aligner results, top ten hits. This is sorted by total score, coverage and mapped reads.
 
+### Status badges
 
+Each section has a status badge (implemented by the FormattedSection class).
+
+| Badge | Meaning |
+| Results available | The analysis ran and the section shows its results |
+| Flagged | Sample needs attention (HCID only) |
+| No results | Analysis ran, but nothing was found |
+| Not available | The output was not found |
+
+No results and not available are seperate flags as one indicates no result found in run and the other an unsucessful run.
 
 ## Installation
 
-Add installation instructions here. Ideally include commands to make
-the process as easy as possible for users.
+### In the orange box
 
-Clone repo and create environment:
+Nextflow should run the program via its Docker image. Publishing a new github release (v 0.1.0 or above) should publish and push the image to
 
-`git clone git@github.com:ukhsa-collaboration/project-name.git`
+```
+ghcr.io/ukhsa-collaboration/gpha-mscape-orangebox-persample-report:<version>
+```
 
-`conda env create -n project-name `
+'<version>' is the release tag without the v; 0.1.0 in the example. The nextflow will pull the image by that tag.
 
-`conda activate project-name`
+### To run the report yourself
 
-Installation for users: 
+Requires Python 3.12 or newer. Install straight from GitHub, with no need to clone:
 
-`cd project-name`
+```bash
+pip install git+https://github.com/ukhsa-collaboration/gpha-mscape-orangebox-persample-report.git
+per_sample_report --help
+```
+pip will install in a default location, commonly `~/.local/bin`. If the command cannot be found, add to path:
 
-`pip install .`
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+```
 
-Installation for developers (installs code in editable mode): 
+### If you are a dev
 
-`cd project-name`
+git clone https://github.com/ukhsa-collaboration/gpha-mscape-orangebox-persample-report.git
+cd gpha-mscape-orangebox-persample-report
+conda create -n persample-report python=3.12
+conda activate persample-report
+pip install --editable '.[dev]'
+pre-commit install
+pytest
 
-`pip install --editable '.[dev]'`
+`--editable` means code changes take effect without reinstalling; reinstall only after changing
+`pyproject.toml`. `pre-commit install` runs ruff and the CLIMB ID check on every commit.
+
+### If you are a user
+
+git clone https://github.com/ukhsa-collaboration/gpha-mscape-orangebox-persample-report.git
+cd gpha-mscape-orangebox-persample-report
+conda create -n persample-report python=3.12
+conda activate persample-report
+pip install .
+pytest tests/
+
 
 ## Usage
 
-Include command line arguments (e.g. the output displayed when using -h)
-for reference. Example commands can also be helpful.
-
-```
-python src/modules/main.py --input <path> --output <path for HTML to write> --sample-id <CLIMB-ID for sample> \
-    --config <path to config> --metadata <path to metadata json> --log-file <path>
+```bash
+per_sample_report --input <sample output folder> --sample-id <CLIMB ID> --output <report.html>
 ```
 
-## Inputs 
+For example, with the test data in this repository:
 
-You may wish to use a table to list out the args:
+```bash
+per_sample_report -i tests/data -s C-TEST -o C-TEST_report.html
+```
 
 | Argument | Required | Description |
-| -------- | ------- | ------- |
-| --input, -i | Yes | Input for command line use  |
-| --output, -o | Yes | Output for command line use  |
+| -------- | -------- | ----------- |
+| `--input`, `-i` | Yes | Folder holding the sample's output files (see Inputs). |
+| `--sample-id`, `-s` | Yes | The sample's CLIMB ID. Input file names start with it. |
+| `--output`, `-o` | Yes | The HTML file to write. |
+| `--config`, `-c` | No | A report config JSON. Default: the `report_config.json` installed with the code. |
+| `--metadata`, `-m` | No | The sample metadata JSON. Default: `<input>/<sample-id>_metadata.json`. |
+| `--log-file`, `-l` | No | The log file. Default: the output path with a `.log` suffix. |
+| `--verbose`, `-v` | No | Also write DEBUG messages to the log file. |
 
-## Outputs 
+The command exits with **0** when the report is written and **1** if it fails. In the Orange Box, Nextflow uses this exit code to mark the task as succeeded or failed.onfig <path to config> --metadata <path to metadata json> --log-file <path>.
 
-The output of the main script will be an HTML file summarising all information, within there will be plotly visualisations. there will also be a log file describing the run outputs and debugs. 
+## Inputs
+
+All files are read from the `--input` folder and named with the sample's CLIMB ID (`<id>`):
+
+| File | Produced by | Used for |
+| ---- | ----------- | -------- |
+| `<id>_metadata.json` | Orange Box samplesheet (the sample's Onyx record) | Sample metadata |
+| `<id>_qc_results.json` | Orange Box sample QC | QC metrics |
+| `hcid/hcid.counts.csv` | Scylla HCID check (every screened sample) | HCID screening |
+| `hcid/<taxid>.warning.json` | Scylla HCID check (one per flagged taxon) | HCID screening |
+| `<id>_kraken_processed_genera.csv` | ClasPar | Kraken: genera |
+| `<id>_kraken_processed_species.csv` | ClasPar | Kraken: species |
+| `<id>_sylph_processed.csv` | ClasPar | Sylph |
+| `<id>_viral_aligner_processed.csv` | ClasPar | Viral aligner |
+
+#### Clarification as to hcid output placement is still needed.
+
+## Outputs
+
+- **The HTML report** (`--output`): a single file with the sections above, searchable and sortable tables
+  for the larger sections, and interactive Plotly sunburst charts. It loads Plotly, Bootstrap, DataTables and the logos from the internet, so it needs internet access to display fully.
+
+  Presently the output does not include plotly_js to greatly decrease the size of the outputs. However the HTML will therefore need internet to operate. edit this in 'sample_report.html'
+
+- **The log file** (`--log-file`): what was loaded, what was missing and, if the report failed, the full
+  error. Each run is appended, so earlier runs are kept. Warnings and errors are also printed to the terminal.
