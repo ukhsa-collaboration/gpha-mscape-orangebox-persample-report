@@ -112,3 +112,26 @@ def test_full_report_with_only_some_files(tmp_path):
     assert "Total reads" in page
     assert "Sylph did not detect any bacteria or archaea." in page
     assert "Kraken genus results not available" in page
+
+
+def test_qc_flagged_when_a_metric_fails():
+    assert f.format_qc(pd.DataFrame([QC_ROW])).status == f.STATUS_FLAGGED
+    assert f.format_qc(pd.DataFrame([{**QC_ROW, "total_reads_qc": "Pass"}])).status == f.STATUS_OK
+
+
+def test_viral_aligner_high_confidence_first():
+    data = pd.DataFrame(
+        {
+            "human_readable": ["Low but top score", "High"],
+            "accession_description": ["a", "b"],
+            "taxon_rank": ["species"] * 2,
+            "total_score": [9, 1],
+            "coverage_1x": [50, 10],
+            "mapped_reads": [100, 10],
+            "confidence": ["low", "high"],
+            "profile": ["Unknown"] * 2,
+        }
+    )
+    section = f.format_viral_aligner(data)
+    assert list(section.table["Species"]) == ["High", "Low but top score"]
+    assert "2 viruses, 1 high confidence" in section.message

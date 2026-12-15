@@ -328,7 +328,8 @@ def format_metadata(data: pd.DataFrame) -> FormattedSection:
 
 def format_kraken_genera(data: pd.DataFrame | None) -> FormattedSection:
     """
-    Format the Kraken genera output for HTML output: the top genera by percentage of reads.
+    Format the Kraken genera output for HTML output: every genus, highest percentage of reads first
+    (the table shows 10 per page, so the first page is the top 10).
 
     Args:
         data (pd.DataFrame | None): the ClasPar Kraken genera table, or None if the file was not found.
@@ -356,7 +357,7 @@ def format_kraken_genera(data: pd.DataFrame | None) -> FormattedSection:
     display_columns = {column: label for column, label in KRAKEN_GENERA_COLUMNS.items() if column != "rank"}
     table = genera[list(display_columns)].rename(columns=display_columns).reset_index(drop=True)
 
-    message = f"Kraken genus results available for {len(genera)} genera, top {len(genera)} displayed."
+    message = f"Kraken genus results available for {len(genera)} genera, highest share of reads first."
     return FormattedSection(status=STATUS_OK, table=table, message=message)
 
 
@@ -528,7 +529,7 @@ def format_viral_aligner(data: pd.DataFrame | None) -> FormattedSection:
     # assign high confidence flag
     viruses = data.assign(is_high=data["confidence"].str.lower() == "high")
     # sort by the flag
-    viruses = data.sort_values(["is_high", "total_score", "coverage_1x", "mapped_reads"], ascending=False)
+    viruses = viruses.sort_values(["is_high", "total_score", "coverage_1x", "mapped_reads"], ascending=False)
     table = viruses[list(VIRAL_ALIGNER_COLUMNS)].rename(columns=VIRAL_ALIGNER_COLUMNS).reset_index(drop=True)
 
     n_high = int(viruses["is_high"].sum())
@@ -542,6 +543,9 @@ def format_qc(data: pd.DataFrame | None) -> FormattedSection:
 
     Args:
         data (pd.DataFrame | None): the one row QC results table, or None if the file was not found.
+
+    Returns:
+        FormattedSection with QC table of QC outcomes.
     """
     if data is None or data.empty:
         logger.warning("QC results not available")
@@ -562,4 +566,10 @@ def format_qc(data: pd.DataFrame | None) -> FormattedSection:
             }
         )
 
-    return FormattedSection(status=STATUS_OK, table=pd.DataFrame(rows))
+    table = pd.DataFrame(rows)
+    # Flag the section if any metric failed (any "fail" in QC outcome). Flagging it will make the zone red, which is a coll addition.
+    failed = table["QC outcome"].str.lower().eq("fail").any()
+    return FormattedSection(status=STATUS_FLAGGED if failed else STATUS_OK, table=table)
+
+
+# you didn't read this far
