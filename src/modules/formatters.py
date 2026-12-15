@@ -12,7 +12,6 @@ STATUS_MISSING = "missing"  # the analysis output was not found, result unknown
 
 NOT_RECORDED = "Not recorded"
 TOP_N = 10
-KRAKEN_CONFIDENCE_ORDER = {"high": 0, "medium": 1, "low": 2}
 
 # add in the metadata fields
 METADATA_FIELDS = {
@@ -386,10 +385,11 @@ def format_kraken_species(data: pd.DataFrame | None) -> FormattedSection:
 
     # raise over coerce: a bad percentage should stop the run, not quietly drop out of the ranking.
     species["percentage"] = pd.to_numeric(species["percentage"], errors="raise")
-    confidence = species["kraken_confidence"].astype(str).str.strip().str.lower()
-    species["confidence_order"] = confidence.map(KRAKEN_CONFIDENCE_ORDER).fillna(len(KRAKEN_CONFIDENCE_ORDER))
-    species = species.sort_values(by=["confidence_order", "percentage"], ascending=[True, False])
-    n_high = int((confidence == "high").sum())
+    # ClasPar confidence is "high" or "low": put high confidence species first, then the largest share of reads.
+    # TODO: check real samples to see if high confidence species take up insignificant read share. Maybe discuss with Rachael if they need to be dropped.
+    species["is_high"] = species["kraken_confidence"] == "high"
+    species = species.sort_values(["is_high", "percentage"], ascending=False)
+    n_high = int(species["is_high"].sum())
 
     display_columns = {column: label for column, label in KRAKEN_COLUMNS.items() if column != "rank"}
     table = species[list(display_columns)].rename(columns=display_columns).reset_index(drop=True)
