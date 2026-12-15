@@ -1,15 +1,15 @@
 import zlib
-from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 
-from modules import formatters, input_loaders
+from modules import formatters
 
-# grey
+# grey for the middle
+# TODO: chjeck for expected archea resultls, currently not handled. Ask maybe Deb.
 DOMAIN_COLOUR = "#c8c8c8"
-# ugly bugly hex colours
+# ugly bugly hex colours - made prettier, might adjust more later, add swamp themes for fungi.
 PALETTE = [
     "#8dd3c7",
     "#c6aa63",
@@ -190,19 +190,3 @@ def plot_kraken_species_sunburst(species: pd.DataFrame) -> go.Figure:
     # Species rows whose parent is "unclassified <Genus>" are grouped under that genus.
     table = species.assign(parent_human_readable=species["parent_human_readable"].str.removeprefix("unclassified "))
     return plot_kraken_sunburst(table, ["Genus", "Species"])
-
-
-def main():
-    folder = Path("tests/data")
-    sample = ""
-    sylph = input_loaders.load_claspar_csv(folder / f"{sample}_sylph_processed.csv")
-    genera = input_loaders.load_claspar_csv(folder / f"{sample}_kraken_processed_genera.csv")
-    species = input_loaders.load_claspar_csv(folder / f"{sample}_kraken_processed_species.csv")
-
-    plot_sylph_sunburst(formatters.summarize_sylph_taxonomy(sylph)).write_html("sylph_sunburst.html")
-    plot_kraken_genus_sunburst(genera).write_html("kraken_genus_sunburst.html")
-    plot_kraken_species_sunburst(species).write_html("kraken_species_sunburst.html")
-
-
-if __name__ == "__main__":
-    main()

@@ -6,7 +6,7 @@ import pandas as pd
 logger = logging.getLogger(__name__)
 
 STATUS_OK = "ok"
-STATUS_FLAGGED = "flagged"
+STATUS_FLAGGED = "flagged"  # hcid relevant for hcids found in json
 STATUS_NO_RESULTS = "no_results"  # the analysis ran but found nothing
 STATUS_MISSING = "missing"  # the analysis output was not found, result unknown
 
@@ -352,12 +352,12 @@ def format_kraken_genera(data: pd.DataFrame | None) -> FormattedSection:
 
     # raise over coerce: a bad percentage should stop the run, not quietly drop out of the ranking.
     genera["percentage"] = pd.to_numeric(genera["percentage"], errors="raise")
-    top_genera = genera.sort_values(by="percentage", ascending=False)  # .head(TOP_N)
+    genera = genera.sort_values(by="percentage", ascending=False)
 
     display_columns = {column: label for column, label in KRAKEN_GENERA_COLUMNS.items() if column != "rank"}
-    table = top_genera[list(display_columns)].rename(columns=display_columns).reset_index(drop=True)
+    table = genera[list(display_columns)].rename(columns=display_columns).reset_index(drop=True)
 
-    message = f"Kraken genus results available for {len(genera)} genera, top {len(top_genera)} displayed."
+    message = f"Kraken genus results available for {len(genera)} genera, top {len(genera)} displayed."
     return FormattedSection(status=STATUS_OK, table=table, message=message)
 
 
@@ -510,6 +510,9 @@ def format_viral_aligner(data: pd.DataFrame | None) -> FormattedSection:
 
     Args:
         data (pd.DataFrame | None): the ClasPar viral aligner table, or None if the file was not found.
+
+    Returns:
+        FormattedSection with the top viruses displayed first, drop down menu will be available :).
     """
     nothing = empty_section(
         data,
@@ -522,10 +525,14 @@ def format_viral_aligner(data: pd.DataFrame | None) -> FormattedSection:
 
     check_columns(data, VIRAL_ALIGNER_COLUMNS, "Viral aligner")
 
-    top_viruses = data.sort_values(["total_score", "coverage_1x", "mapped_reads"], ascending=False).head(TOP_N)
-    table = top_viruses[list(VIRAL_ALIGNER_COLUMNS)].rename(columns=VIRAL_ALIGNER_COLUMNS).reset_index(drop=True)
+    # assign high confidence flag
+    viruses = data.assign(is_high=data["confidence"].str.lower() == "high")
+    # sort by the flag
+    viruses = data.sort_values(["is_high", "total_score", "coverage_1x", "mapped_reads"], ascending=False)
+    table = viruses[list(VIRAL_ALIGNER_COLUMNS)].rename(columns=VIRAL_ALIGNER_COLUMNS).reset_index(drop=True)
 
-    message = f"Viral aligner results available for {len(data)} viruses, top {len(top_viruses)} displayed."
+    n_high = int(viruses["is_high"].sum())
+    message = f"Viral aligner results available for {len(viruses)} viruses, {n_high} high confidence."
     return FormattedSection(status=STATUS_OK, table=table, message=message)
 
 
