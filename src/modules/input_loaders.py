@@ -23,7 +23,7 @@ def load_json(path: Path) -> dict:
         with Path(path).open() as f:
             data = json.load(f)
     except Exception as e:
-        logging.error(f"Error loading JSON file from {path}: {e}")
+        logger.error(f"Error loading JSON file from {path}: {e}")
         raise
     return data
 
@@ -65,22 +65,22 @@ def load_hcid_outputs(folder: Path) -> tuple[pd.DataFrame | None, list[dict]]:
     """
     folder = Path(folder)
     if not folder.is_dir():
-        logging.warning(f"HCID folder not found: {folder}")
+        logger.warning(f"HCID folder not found: {folder}")
         return None, []
 
     counts_files = sorted(folder.glob("*hcid.counts.csv"))
     if not counts_files:
-        logging.warning(f"No hcid.counts.csv found in {folder}")
+        logger.warning(f"No hcid.counts.csv found in {folder}")
         counts = None
     else:
         if len(counts_files) > 1:
             raise ValueError(f"More than one hcid.counts.csv found in {folder}: {counts_files}")
         counts = pd.read_csv(counts_files[0])
-        logging.info(f"Loaded HCID counts from {counts_files[0]}")
+        logger.info(f"Loaded HCID counts from {counts_files[0]}")
 
     warning_files = sorted(folder.glob("*.warning.json"))
     warnings = [load_json(path) for path in warning_files]
-    logging.info(f"Found {len(warnings)} HCID warning file(s) in {folder}")
+    logger.info(f"Found {len(warnings)} HCID warning file(s) in {folder}")
 
     return counts, warnings
 

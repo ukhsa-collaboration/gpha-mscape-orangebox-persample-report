@@ -209,3 +209,8 @@ __marimo__/
 # tests with potential synthscape data.
 test_HTML_*.html
 tests/results/
+
+NEXTFLOW_GUIDE.md
+kraken*
+
+claspar*

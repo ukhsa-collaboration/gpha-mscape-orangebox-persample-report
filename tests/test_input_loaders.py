@@ -99,3 +99,6 @@ def test_load_sample_inputs():
     assert result["metadata"] is None
     assert result["hcid_counts"] is None
     assert result["hcid_warnings"] == []
+
+
+## TODO: make assertion for positive hcid cases.
