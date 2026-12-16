@@ -33,14 +33,14 @@ The full report includes the following sections:
 ### Classifier outputs:
 
 - **Kraken**:
-    - The kraken resutls are sorted into two segments **genus and species level**
-    - Kraken results; normalized to number of reads. The genera results are sorted by number of reads. The species level results are sorted first by confidence (high first), then by percentage of reads.
+    - The Kraken results are split into two levels: **genus and species**.
+    - Genera: every genus, highest share of reads first, in a paged table. Species: high confidence first, then by share of reads.
     - Kraken sunbursts showing genus level and species level resolution of relative bacterial abundance. Done by % of reads.
 - **Sylph**
     - Sylph results for bacterial classification normalised to the bacterial read fraction. This is sorted by effective coverage and taxonomic abundance (%)
     - Sylph results displayed in the form of a sunburst plot using taxanomic abundance as the plotting score.
 - **Viral aligner**
-    - Viral aligner results, top ten hits. This is sorted by total score, coverage and mapped reads.
+    - Viral aligner results: every virus, high confidence first, then by total score, coverage (1x) and mapped reads.
 
 ### Status badges
 
@@ -48,7 +48,7 @@ Each section has a status badge (implemented by the FormattedSection class).
 
 | Badge | Meaning |
 | Results available | The analysis ran and the section shows its results |
-| Flagged | Sample needs attention (HCID only) |
+| Flagged | Sample needs attention: an HCID flag or a failed QC metric |
 | No results | Analysis ran, but nothing was found |
 | Not available | The output was not found |
 

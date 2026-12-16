@@ -46,7 +46,7 @@
         },
         {
             "key": "viral_aligner",
-            "title": "Viral aligner: top viruses",
+            "title": "Viral aligner",
             "description": "Viruses with the highest alignment score.",
             "datatable": true
         }

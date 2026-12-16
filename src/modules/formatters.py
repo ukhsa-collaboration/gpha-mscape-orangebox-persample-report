@@ -11,7 +11,6 @@ STATUS_NO_RESULTS = "no_results"  # the analysis ran but found nothing
 STATUS_MISSING = "missing"  # the analysis output was not found, result unknown
 
 NOT_RECORDED = "Not recorded"
-TOP_N = 10
 
 # add in the metadata fields
 METADATA_FIELDS = {
@@ -196,8 +195,9 @@ def format_date(value) -> str:
     return pd.to_datetime(value, errors="raise").strftime("%d/%m/%Y")
 
 
-# TODO: find a real hcid output rather than devscape version
-# TODO: ask rachael about the hcid results..... again because you didn't take notes
+# TODO: plug in hcid results on synthscape - currently not available through claspar runs.
+# TODO: Plan nextflow module to pull hcid results.
+
 # note on hcid, I found this in devscape in a folder called hcid output, I have assumed that is what it looks like.
 # It is also assuming the hcid results, per sample are output as three files.
 
@@ -283,6 +283,10 @@ def format_hcid_screened(counts: pd.DataFrame) -> FormattedSection:
         table=table,
         message="HCID check completed: sample screened and not flagged.",
     )
+
+
+# TODO: make a script to gather metadata from sample sheet and make it into expected json.
+# TODO: add script to claspar nf module.
 
 
 def format_metadata(data: pd.DataFrame) -> FormattedSection:
