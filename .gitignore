@@ -224,3 +224,5 @@ tests/data/qc
 
 tests/data/C-TEST.claspar-sylph.analysis_fields.json
 tests/data/C-TEST.claspar-viralaligner.analysis_fields.json
+
+.vscode/

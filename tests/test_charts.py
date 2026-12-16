@@ -36,6 +36,7 @@ def test_node_paths():
 
 
 def small_kraken_table():
+    # Make the fake pd, saves using the real thing
     return pd.DataFrame(
         {
             "human_readable": ["Roseburia", "Blautia"],
@@ -60,6 +61,7 @@ def test_kraken_genus_sunburst_nests_genus_in_family():
 
 
 def small_sylph_table():
+    # Give it some sample strings from the sylph output. one high one low
     return pd.DataFrame(
         {
             "human_readable": ["x", "y"],

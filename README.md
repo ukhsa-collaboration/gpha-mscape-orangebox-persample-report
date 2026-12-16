@@ -25,6 +25,7 @@ The full report includes the following sections:
     - Percentage host
     - Percentage unclassified
     - Percentage genus
+
 - **HCID status**:
 
     - Statement of 'sample flagged as HCID or sample did not flag anything.
@@ -64,7 +65,7 @@ Nextflow should run the program via its Docker image. Publishing a new github re
 ghcr.io/ukhsa-collaboration/gpha-mscape-orangebox-persample-report:<version>
 ```
 
-'<version>' is the release tag without the v; 0.1.0 in the example. The nextflow will pull the image by that tag.
+'<version>' is the release tag without the v; 1.0 in the example. The nextflow will pull the image by that tag.
 
 ### To run the report yourself
 

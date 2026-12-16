@@ -3,7 +3,7 @@ name = "mscape-per-sample-report"
 dynamic = ["version"]  # The version is set in src/modules/__init__.py.
 description = "Per-sample HTML report of mSCAPE Orange Box results (QC, HCID, Kraken, Sylph, viral aligner)."
 authors = [{name = "GPHA", email = "GenomicsPublicHealthAnalysis@ukhsa.gov.uk"}]
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 # Pin versions of possibly unstable dependencies or packages (especially internal)
 dependencies = ["pandas", "pyyaml", "climb-onyx-client", "jinja2", "plotly"]
 

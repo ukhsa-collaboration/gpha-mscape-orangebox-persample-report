@@ -57,6 +57,13 @@ def set_up_logger(log_file: Path, verbose: bool = False) -> logging.Logger:
     """
     Log everything (INFO, or DEBUG if verbose) to the log file in append mode, so older runs are kept,
     and send warnings and errors to stderr so they show in the terminal.
+
+    Args:
+        log_file (Path): Where to write logs.
+        verbose (bool): If True, log DEBUG messages.
+
+    Returns:
+        logging.Logger: the configured logger.
     """
     logger = logging.getLogger()
     logger.setLevel(logging.DEBUG if verbose else logging.INFO)
