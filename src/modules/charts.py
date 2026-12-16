@@ -1,3 +1,9 @@
+"""
+Plotly charts for the report: Kraken genus and species sunbursts, and the Sylph sunburst (GTDB lineage).
+
+Charts return figures; make_html turns them into HTML with include_plotlyjs=False, as Plotly loads once per page.
+"""
+
 import zlib
 
 import pandas as pd

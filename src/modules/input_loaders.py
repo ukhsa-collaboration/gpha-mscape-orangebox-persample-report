@@ -1,4 +1,10 @@
-#!/usr/bin/env python3
+"""
+Load the per-sample report's input files into pandas.
+
+Every loader returns None when its file is missing, so the formatters can show "Not available" rather than crash.
+An empty file gives an empty DataFrame ("No results"). Inputs: ClasPar CSVs (Kraken genera and species, Sylph,
+viral aligner), the QC results JSON, the sample metadata JSON and the Scylla HCID outputs (hcid/ folder).
+"""
 
 import json
 import logging

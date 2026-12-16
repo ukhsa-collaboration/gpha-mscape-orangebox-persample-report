@@ -1,3 +1,10 @@
+"""
+Turn each loaded input from input_loaders into a FormattedSection: a status, a message and a table, ready to render in the report.
+
+One format_* function per report section. Formatters only select, sort and rename columns for display; the
+filtering and confidence calls are made upstream by ClasPar and Scylla.
+"""
+
 import html
 import logging
 
@@ -90,6 +97,19 @@ class FormattedSection:
     """
     FormattedSection is a class aimed at providing a consistent way to show status, tables and messages in the report.
     Each of the fomatter functions will return an instance of this object and in trun it will be rendered in the report.
+
+    Each frommated section returns the same shape, so sections are all rendered the same way.
+    The attributes of each are as follows: status, table and message.
+
+    status (str): one of four values:
+        STATUS_OK, STATUS_FLAGGED, STATUS_NO_RESULTS, STATUS_MISSING
+        STUS_OK: results available
+        STATUS_FLAGGED: flagged for either a failed QC or a positive hcid result
+        STATUS_NO_RESULTS: no results found - where the file is present, but empty for a lack of results from Claspar
+        STATUS_MISSING: file not found - where the result is missing entirely
+
+    table (pd.DataFrame): the data to display
+    message (str): any extra info to show, e.g. warnings or notes
     """
 
     def __init__(self, status: str, table: pd.DataFrame | None = None, message: str = ""):
@@ -431,6 +451,7 @@ def format_sylph_results(data: pd.DataFrame | None) -> FormattedSection:
     sylph_table = sylph_table.sort_values(["effective_coverage", "adjusted_ani"], ascending=False)
 
     # TODO: check with Rachael if showing every confidence level is ok, or if only high confidence should be returned.
+    # TODO: make sylph button to display high confidence only on plotly display
     confidence = sylph_table["sylph_confidence"].astype(str).str.strip().str.lower()
     n_high = int((confidence == "high").sum())
     logger.info("Sylph results: %d high confidence species found.", n_high)
