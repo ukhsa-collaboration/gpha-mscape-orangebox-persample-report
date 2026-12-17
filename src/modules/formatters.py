@@ -378,8 +378,11 @@ def format_kraken_genera(data: pd.DataFrame | None) -> FormattedSection:
     genera["percentage"] = pd.to_numeric(genera["percentage"], errors="raise")
     genera = genera.sort_values(by="percentage", ascending=False)
 
-    display_columns = {column: label for column, label in KRAKEN_GENERA_COLUMNS.items() if column != "rank"}
-    table = genera[list(display_columns)].rename(columns=display_columns).reset_index(drop=True)
+    display_columns = KRAKEN_GENERA_COLUMNS.copy()
+    del display_columns["rank"]
+
+    table = genera[list(display_columns)].rename(columns=display_columns)
+    table = table.reset_index(drop=True)
 
     message = f"Kraken genus results available for {len(genera)} genera, highest share of reads first."
     return FormattedSection(status=STATUS_OK, table=table, message=message)
@@ -416,7 +419,8 @@ def format_kraken_species(data: pd.DataFrame | None) -> FormattedSection:
     species = species.sort_values(["is_high", "percentage"], ascending=False)
     n_high = int(species["is_high"].sum())
 
-    display_columns = {column: label for column, label in KRAKEN_COLUMNS.items() if column != "rank"}
+    display_columns = KRAKEN_COLUMNS.copy()
+    del display_columns["rank"]  # delete rank col for display
     table = species[list(display_columns)].rename(columns=display_columns).reset_index(drop=True)
 
     message = f"Kraken species results available for {len(species)} species, {n_high} high confidence."
@@ -524,6 +528,7 @@ def summarize_sylph_taxonomy(data: pd.DataFrame | None) -> FormattedSection:
     sylph_taxonomy = split_sylph_lineage(data["gtdb_taxon_string"])
     # raise over coerce: a bad abundance should stop the run, not quietly drop out of the sunburst.
     sylph_taxonomy["Taxonomic abundance (%)"] = pd.to_numeric(data["taxonomic_abundance"], errors="raise")
+    # keeping confidence as a string making sure it's allo consistent
     sylph_taxonomy["Confidence"] = data["sylph_confidence"].astype(str).str.strip().str.lower()
 
     logger.info("sylph taxonomy: %d genomes in %d phyla", len(sylph_taxonomy), sylph_taxonomy["Phylum"].nunique())

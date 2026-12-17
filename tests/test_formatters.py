@@ -5,6 +5,7 @@ from modules import formatters as f
 from modules.input_loaders import load_sample_inputs
 from modules.make_html import build_sections, load_config, make_html
 
+# this will need to be extracted from the sample sheet provided by orange box, or by the json output found.
 QC_ROW = {
     "total_reads": 70,
     "percentage_spike_in": 0,
@@ -17,6 +18,7 @@ QC_ROW = {
 
 
 def kraken_rows(rank, confidence="high"):
+    # define a fake kraken table with variable rank and confidence
     return pd.DataFrame(
         {
             "taxon_id": [1, 2, 3],
@@ -32,6 +34,7 @@ def kraken_rows(rank, confidence="high"):
 
 
 def test_missing_and_empty_are_distinguished():
+    # Testing the formatted sections are reading correctly, no results for rank but no data, missing for no output
     assert f.format_sylph_results(None).status == f.STATUS_MISSING
     assert f.format_sylph_results(pd.DataFrame()).status == f.STATUS_NO_RESULTS
 
@@ -39,15 +42,21 @@ def test_missing_and_empty_are_distinguished():
 def test_kraken_genera_top_ranked_and_filtered_by_rank():
     section = f.format_kraken_genera(kraken_rows("G"))
     assert section.status == f.STATUS_OK
-    assert list(section.table["Genus"]) == ["B", "A"]  # the order-level row is excluded
+    assert list(section.table["Genus"]) == ["B", "A"]  # the order-level (O) row is excluded
+
     assert "Rank" not in section.table.columns
 
 
 def test_kraken_species_shows_all_with_high_confidence_first():
+    # define rank and confidence for species
     data = kraken_rows("S")
+    # redefine confidence for testing
     data["kraken_confidence"] = ["low", "high", "low"]
+    # define the last row as species
     data.loc[2, "rank"] = "S"
-    table = f.format_kraken_species(data).table
+    # format species section and return as a table
+    section = f.format_kraken_species(data)
+    table = section.table
     assert list(table["Species"]) == ["B", "C", "A"]  # high first, then by percentage
     assert f.format_kraken_species(kraken_rows("S", "low")).status == f.STATUS_OK
 

@@ -47,23 +47,29 @@ def lighten(hex_colour: str, amount: float) -> str:
 
 def node_paths(trace) -> list[list[str]]:
     """Labels from the top ring down to each node, e.g. ["Bacteria", "Bacillota"].
+    The func finds the paths for the nodes in the sunburst (so we don't have to do any annoying calculations of lineages)
 
     Built from the parent links rather than splitting ids on "/", because taxon
-    names can contain a "/" themselves. In essence it references the location of the current node in refertence to the root.
+    names can contain a "/" themselves (edge case found, may be others we will see). In essence it references the location of the current node in refertence to the root.
 
     Args:
         trace: sunburst trace object
     Returns:
         list of paths to each node
     """
+    # make dicts for labels and parents for easy lookup
     labels = dict(zip(trace.ids, trace.labels, strict=True))
     parents = dict(zip(trace.ids, trace.parents, strict=True))
     paths = []
     for node_id in trace.ids:
         path = []
+        # lopps through the ancestors of this node, until the root is reached.
         while node_id:
+            # write this node to the path
             path.insert(0, labels[node_id])
+            # move to parent next
             node_id = parents[node_id]
+            # repeat until root
         paths.append(path)
     return paths
 
