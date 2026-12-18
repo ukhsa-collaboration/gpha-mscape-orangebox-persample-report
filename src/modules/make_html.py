@@ -4,6 +4,13 @@ The build html report for a sample script exists to create an HTML page from sam
 This module uses the formatters to take the raw data from input_loaders and builds the report section by section,
 in the order the report config (report_config.json) lists them.
 
+Like a booklet: the config is the contents page, the formatters write each section, the template is the
+blank layout, and this file puts them together.
+
+Order of calls (make_sample_report, at the bottom, runs everything):
+    load_config -> load_sample_inputs -> build_sections -> make_html -> write the file
+    make_html runs check_config, then render_sections, which calls chart_html for any section with a chart.
+
 IMPORTANT INFORMATION - every "key" in the config's sections must be a key that build_sections returns, and every
 "chart" must be a name in CHARTS. check_config stops the report with a clear error if they don't match.
 """
@@ -37,7 +44,7 @@ CHARTS = {
 
 def load_config(config_path: Path | None = None) -> dict:
     """
-    Read the report config.
+    Read the report config. ie. reads the contents page.
 
     Args:
         config_path (Path | None): A report config JSON. None uses the report_config.json installed with the code.
