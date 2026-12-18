@@ -1,0 +1,37 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<script src="https://cdn.plot.ly/plotly-{{ plotly_version }}.min.js"></script>
+<h2>{{ report_title }}: {{ sample_id }}</h2>
+<div class="line"></div>
+<sub style="color: grey;">Report generated: {{ report_date }}</sub>
+<sub style="color: grey; padding: 20px;">Study/Pipeline: {{ report_info }}</sub>
+<sub style="color: grey; padding: 20px;">Author: {{ report_owner }}</sub>
+
+<br>
+<br>
+<p><strong>Overview</strong>: {{ report_description }}</p>
+
+{% for section in sections %}
+    <h3>Section {{ section.number }}: {{ section.title }}</h3>
+    <div class="line"></div>
+    <p><strong>About</strong>: {{ section.description }}</p>
+    {% if section.chart_html %}
+        {{ section.chart_html | safe }}
+    {% endif %}
+    {{ section.html | safe }}
+    <br>
+{% endfor %}
+
+{% endblock %}
+
+{% block scripts %}
+    <script>
+        $(document).ready(function () {
+            $('.datatable').DataTable({
+                scrollX: true,
+                order: []  // keep the order the formatters put the rows in
+            });
+        });
+    </script>
+{% endblock %}
