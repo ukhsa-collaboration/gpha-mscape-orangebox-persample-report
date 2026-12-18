@@ -421,7 +421,11 @@ def format_kraken_species(data: pd.DataFrame | None) -> FormattedSection:
 
     display_columns = KRAKEN_COLUMNS.copy()
     del display_columns["rank"]  # delete rank col for display
-    table = species[list(display_columns)].rename(columns=display_columns).reset_index(drop=True)
+
+    # take the real names (not new display ones)
+    table = species[list(display_columns)]
+    # rename for display
+    table = table.rename(columns=display_columns).reset_index(drop=True)
 
     message = f"Kraken species results available for {len(species)} species, {n_high} high confidence."
     return FormattedSection(status=STATUS_OK, table=table, message=message)
@@ -603,4 +607,4 @@ def format_qc(data: pd.DataFrame | None) -> FormattedSection:
     return FormattedSection(status=STATUS_FLAGGED if failed else STATUS_OK, table=table)
 
 
-# you didn't read this far
+# if you got here I owe you cookies
