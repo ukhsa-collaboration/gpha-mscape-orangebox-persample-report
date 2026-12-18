@@ -489,6 +489,7 @@ def split_sylph_lineage(lineages: pd.Series) -> pd.DataFrame:
 
     rows = []
     for lineage in lineages:
+        # essentially if the lineage is missing a bit then amke sure something is in there so the plotly doesn't break.
         row = {rank: f"Unclassified {rank.lower()}" for rank in RANK_COLUMNS}
         for part in lineage.split(";"):
             prefix, _, name = part.partition("__")

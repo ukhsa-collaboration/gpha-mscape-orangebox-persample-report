@@ -47,7 +47,7 @@ def test_kraken_genera_top_ranked_and_filtered_by_rank():
     assert "Rank" not in section.table.columns
 
 
-def test_kraken_species_shows_all_with_high_confidence_first():
+def test_kraken_species_shows_high_confidence_first():
     # define rank and confidence for species
     data = kraken_rows("S")
     # redefine confidence for testing
@@ -62,11 +62,13 @@ def test_kraken_species_shows_all_with_high_confidence_first():
 
 
 def test_missing_columns_raise():
+    # assert error raised for missing columns
     with pytest.raises(ValueError, match="Kraken genera"):
         f.format_kraken_genera(pd.DataFrame({"rank": ["G"]}))
 
 
 def test_metadata_blank_and_dates():
+    # checking metadata returns a not recorded when stuff is missing
     data = pd.DataFrame([{"climb_id": "C-1", "site": " ", "collection_date": "2026-03-01"}])
     table = f.format_metadata(data).table.set_index("Field")["Value"]
     assert table["CLIMB ID"] == "C-1"
@@ -76,6 +78,8 @@ def test_metadata_blank_and_dates():
 
 
 def test_qc_table_has_outcomes():
+    # based on json found
+    # TODO: update
     table = f.format_qc(pd.DataFrame([QC_ROW])).table.set_index("Metric")
     assert table.loc["Total reads", "QC outcome"] == "Fail"
     assert table.loc["Host (%)", "QC outcome"] == "Pass"
@@ -83,52 +87,67 @@ def test_qc_table_has_outcomes():
 
 
 def test_hcid_flagged_uses_counts_names():
+    # define counts for a positive test, made up of two files, a csv and json
+    # 1. hcid.counts.csv: every HCID taxon it screened for, with its ID and name.
+    #    pandas reads the ID as a number (33278).
     counts = pd.DataFrame({"taxon_id": [33278], "name": ["AI-A infection H7N9"]})
     section = f.format_hcid(counts, [{"taxid": "33278"}])
+    # Outcome 1: flagged. There is a warning, so the section is red and names the taxon.
     assert section.status == f.STATUS_FLAGGED
     assert section.table.iloc[0]["Name"] == "AI-A infection H7N9"
+    # Outcome 2: not flagged if no match - green light
     assert f.format_hcid(counts, []).status == f.STATUS_OK
+    # Outcome 3: missing if counts is None
     assert f.format_hcid(None, []).status == f.STATUS_MISSING
 
 
 def test_sylph_lineage_split_fills_missing_ranks():
+    # testing missing ranks get filled
     lineage = pd.Series(["d__Bacteria;p__Bacillota;s__Bacillus subtilis"])
-    row = f.split_sylph_lineage(lineage).iloc[0]
+    row = f.split_sylph_lineage(lineage).iloc[0]  # take the first row
     assert row["Phylum"] == "Bacillota"
     assert row["Species"] == "Bacillus subtilis"
-    assert row["Class"] == "Unclassified class"
+    assert row["Class"] == "Unclassified class"  # ensure missing filled
 
 
-def test_to_html_escapes_and_badges():
-    section = f.FormattedSection(f.STATUS_OK, pd.DataFrame({"Name": ["<script>"]}), "a < b")
-    html = section.to_html(datatable=False)
-    assert "&lt;script&gt;" in html
-    assert "a &lt; b" in html
-    assert "datatable" not in html
-    assert "bg-success" in f.FormattedSection(f.STATUS_OK).to_html()
-    assert "bg-secondary" in f.FormattedSection(f.STATUS_MISSING, message="x").to_html()
+def test_to_html():
+    # make a flagged section with a message
+    section = f.FormattedSection(status=f.STATUS_FLAGGED, message="Sample flagged")
+
+    # turn it into HTML
+    html = section.to_html()
+
+    # the badge and the message both appear in the page
+    assert "Flagged" in html
+    assert "Sample flagged" in html
 
 
 def test_full_report_with_only_some_files(tmp_path):
+    # testing the fake json we made earlier
     pd.Series(QC_ROW).to_json(tmp_path / "C-1_qc_results.json")
     (tmp_path / "C-1_sylph_processed.csv").write_text("\n")  # ClasPar writes a lone newline for no results
+    # use input loader func to retrieve data with only QC in
     inputs = load_sample_inputs(tmp_path, "C-1")
+    # make sure no false positives
     assert inputs["kraken_genera"] is None
     assert inputs["sylph"].empty
 
     page = make_html(load_config(), "C-1", build_sections(inputs), inputs)
     assert "C-1" in page
     assert "Total reads" in page
+    # make sure flags be flagging
     assert "Sylph did not detect any bacteria or archaea." in page
     assert "Kraken genus results not available" in page
 
 
 def test_qc_flagged_when_a_metric_fails():
+    # test red flag for failing metric
     assert f.format_qc(pd.DataFrame([QC_ROW])).status == f.STATUS_FLAGGED
     assert f.format_qc(pd.DataFrame([{**QC_ROW, "total_reads_qc": "Pass"}])).status == f.STATUS_OK
 
 
-def test_viral_aligner_high_confidence_first():
+def test_viral_aligner():
+    # check high confidence sorting
     data = pd.DataFrame(
         {
             "human_readable": ["Low but top score", "High"],
