@@ -62,7 +62,7 @@ def test_load_qc_results_missing_file_gives_none():
 
 
 def test_load_sample_inputs():
-    # folder holds fixtures for C-TEST, but no HCID files and no metadata path is passed
+    # folder holds synthetic fixtures for C-TEST, including a flagged HCID sample; no metadata path is passed
     test_folder = Path(__file__).parent / "data"
     sample_id = "C-TEST"
 
@@ -80,15 +80,19 @@ def test_load_sample_inputs():
         "viral_aligner",
     }
 
-    # Every input with a file in the folder loads as a non-empty table, QC included
-    for key in ("kraken_genera", "kraken_species", "sylph", "viral_aligner", "qc"):
+    # Every input with a file in the folder loads as a non-empty table, QC and HCID included
+    for key in ("kraken_genera", "kraken_species", "sylph", "viral_aligner", "qc", "hcid_counts"):
         assert isinstance(result[key], pd.DataFrame)
         assert len(result[key]) > 0
 
-    # Inputs without a file load as None / empty. Metadata is None because no metadata path was passed.
+    # one warning file in tests/data/hcid, so the sample is flagged
+    assert len(result["hcid_warnings"]) == 1
+    assert result["hcid_warnings"][0]["taxid"] == 1570291
+
+    # Metadata is None because no metadata path was passed.
     assert result["metadata"] is None
-    assert result["hcid_counts"] is None
-    assert result["hcid_warnings"] == []  # an empty list (not None) so callers can iterate directly
 
 
-# TODO: add HCID fixtures (counts CSV + warnings JSON) and assert the flagged case loads
+# TODO: add HCID fixtures (counts CSV + warnings JSON) and assert the flagged case loads -- done
+# TODO: add more hcid cases, one neg one positive
+# TODO: fix the metadata fixture (needs to be resolved on synthSCAPE anyway)
