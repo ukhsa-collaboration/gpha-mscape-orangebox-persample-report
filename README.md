@@ -69,7 +69,7 @@ ghcr.io/ukhsa-collaboration/gpha-mscape-orangebox-persample-report:<version>
 
 ### To run the report yourself
 
-Requires Python 3.12 or newer. Install straight from GitHub, with no need to clone:
+Requires Python 3.14 or newer. Install straight from GitHub, with no need to clone:
 
 ```bash
 pip install git+https://github.com/ukhsa-collaboration/gpha-mscape-orangebox-persample-report.git
@@ -85,7 +85,7 @@ export PATH="$HOME/.local/bin:$PATH"
 
 git clone https://github.com/ukhsa-collaboration/gpha-mscape-orangebox-persample-report.git
 cd gpha-mscape-orangebox-persample-report
-conda create -n persample-report python=3.12
+conda create -n persample-report python=3.14
 conda activate persample-report
 pip install --editable '.[dev]'
 pre-commit install
@@ -98,7 +98,7 @@ pytest
 
 git clone https://github.com/ukhsa-collaboration/gpha-mscape-orangebox-persample-report.git
 cd gpha-mscape-orangebox-persample-report
-conda create -n persample-report python=3.12
+conda create -n persample-report python=3.14
 conda activate persample-report
 pip install .
 pytest tests/

@@ -34,26 +34,6 @@ def load_json(path: Path) -> dict:
     return data
 
 
-def normalize_json(data: dict) -> pd.DataFrame:
-    """
-    Function takes dict data and normalizes it into a pandas DataFrame.
-    It also normalizes any nested fields specified in the methods list.
-
-    Args:
-        data (dict): The input data to be normalized.
-
-    Returns:
-        pd.DataFrame: A DataFrame containing the normalized data.
-    """
-    data = data.copy()
-
-    for field in ("methods", "result_metrics"):
-        if isinstance(data.get(field), str):
-            data[field] = json.loads(data[field])
-
-    return pd.json_normalize(data, sep="_")
-
-
 def load_hcid_outputs(folder: Path) -> tuple[pd.DataFrame | None, list[dict]]:
     """
     Load the outputs of Scylla's check_hcid_status module for one sample.
@@ -134,7 +114,7 @@ def load_qc_results(path: Path) -> pd.DataFrame | None:
     if not path.is_file():
         logger.warning("QC results file not found: %s", path)
         return None
-    return normalize_json(load_json(path))
+    return pd.json_normalize(load_json(path))
 
 
 def load_metadata(path: Path | None) -> pd.DataFrame | None:

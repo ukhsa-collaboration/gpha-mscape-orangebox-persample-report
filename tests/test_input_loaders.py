@@ -9,21 +9,16 @@ from modules.input_loaders import (
     load_metadata,
     load_qc_results,
     load_sample_inputs,
-    normalize_json,
 )
 
 
-def test_json_loader_and_normalize():
-    # test the json loading function and the normalization function
+def test_json_loader():
+    # load_json reads a JSON file into a Python dictionary
     test_json_path = Path(__file__).parent / "data" / "C-TEST.claspar-krakenbacteria.analysis_fields.json"
 
     loaded_data = load_json(test_json_path)
     assert isinstance(loaded_data, dict)
     assert loaded_data["devscape_records"] == ["C-TEST"]
-
-    normalized_df = normalize_json(loaded_data)
-    assert isinstance(normalized_df, pd.DataFrame)
-    assert len(normalized_df) == 1
 
 
 def test_load_claspar_csv():
