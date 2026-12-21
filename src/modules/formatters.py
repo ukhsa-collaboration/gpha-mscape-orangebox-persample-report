@@ -103,7 +103,7 @@ class FormattedSection:
 
     status (str): one of four values:
         STATUS_OK, STATUS_FLAGGED, STATUS_NO_RESULTS, STATUS_MISSING
-        STUS_OK: results available
+        STATUS_OK: results available
         STATUS_FLAGGED: flagged for either a failed QC or a positive hcid result
         STATUS_NO_RESULTS: no results found - where the file is present, but empty for a lack of results from Claspar
         STATUS_MISSING: file not found - where the result is missing entirely
