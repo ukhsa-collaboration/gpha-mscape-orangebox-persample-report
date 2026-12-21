@@ -82,6 +82,12 @@ def set_up_logger(log_file: Path, verbose: bool = False) -> logging.Logger:
 
 
 def main() -> int:
+    """
+    Run the report generation.
+
+    Args:
+        None it's main
+    """
     args = get_args()
     output = Path(args.output)
     log_file = Path(args.log_file) if args.log_file else output.with_suffix(".log")

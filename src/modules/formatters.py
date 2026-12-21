@@ -233,6 +233,9 @@ def format_hcid(counts: pd.DataFrame | None, warnings: list[dict]) -> FormattedS
     Args:
         counts: the hcid.counts.csv table, or none if not found
         warnings: the contents of each warning json
+
+    Returns:
+        FormattedSection with HCID info
     """
     # columns are defined above and are expected to be present, otherwise something is wrong
     if counts is not None and not counts.empty:
@@ -296,7 +299,13 @@ def format_hcid_flagged(counts: pd.DataFrame | None, warnings: list[dict]) -> Fo
 
 
 def format_hcid_screened(counts: pd.DataFrame) -> FormattedSection:
-    """Build the section for a sample that was screened for HCIDs and not flagged."""
+    """Build the section for a sample that was screened for HCIDs and not flagged.
+
+    Args:
+        counts: the hcid.counts.csv table
+    Returns:
+        FormattedSection with HCID info and on OK status indicating not flagged.
+    """
     table = counts.rename(columns={"taxon_id": "Taxon ID", "name": "Name"})
     return FormattedSection(
         status=STATUS_OK,
@@ -357,6 +366,9 @@ def format_kraken_genera(data: pd.DataFrame | None) -> FormattedSection:
 
     Args:
         data (pd.DataFrame | None): the ClasPar Kraken genera table, or None if the file was not found.
+
+    Returns:
+        FormattedSection with genus info from the kraken genera file.
     """
     nothing = empty_section(
         data,
@@ -395,6 +407,9 @@ def format_kraken_species(data: pd.DataFrame | None) -> FormattedSection:
 
     Args:
         data (pd.DataFrame | None): the ClasPar Kraken species table, or None if the file was not found.
+
+    Returns:
+        FormattedSection with species info. Similar kraken file as genus dumped by ClasPar.
     """
     nothing = empty_section(
         data,
@@ -437,6 +452,9 @@ def format_sylph_results(data: pd.DataFrame | None) -> FormattedSection:
 
     Args:
         data (pd.DataFrame | None): the ClasPar Sylph table, or None if the file was not found.
+
+    Returns:
+        FormattedSection with Sylph info, status and message.
     """
     nothing = empty_section(
         data,
