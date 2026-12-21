@@ -98,7 +98,7 @@ class FormattedSection:
     FormattedSection is a class aimed at providing a consistent way to show status, tables and messages in the report.
     Each of the fomatter functions will return an instance of this object and in trun it will be rendered in the report.
 
-    Each frommated section returns the same shape, so sections are all rendered the same way.
+    Each formatted section returns the same shape, so sections are all rendered the same way.
     The attributes of each are as follows: status, table and message.
 
     status (str): one of four values:
