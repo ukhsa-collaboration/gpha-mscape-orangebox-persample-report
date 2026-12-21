@@ -204,12 +204,27 @@ def plot_kraken_sunburst(table: pd.DataFrame, ranks: list[str]) -> go.Figure:
 
 ### I know it could be implemented above but the species bit is finnicky, so seperate might be better?
 def plot_kraken_genus_sunburst(genera: pd.DataFrame) -> go.Figure:
-    """Plot Kraken sunburst for genera using the above function."""
+    """
+    Plot Kraken sunburst for genera using the above function.
+    Args:
+        genera (pd.DataFrame): Genus table.
+
+    Returns:
+        go.Figure: Sunburst plot.
+    """
     return plot_kraken_sunburst(genera, ["Family", "Genus"])
 
 
 def plot_kraken_species_sunburst(species: pd.DataFrame) -> go.Figure:
-    """Plot Kraken sunburst for species. Using the above function."""
+    """
+    Plot Kraken sunburst for species. Using the above function.
+
+    Args:
+        species (pd.DataFrame): Species table.
+
+    Returns:
+        go.Figure: Sunburst plot.
+    """
     # Species rows whose parent is "unclassified <Genus>" are grouped under that genus.
     table = species.assign(parent_human_readable=species["parent_human_readable"].str.removeprefix("unclassified "))
     return plot_kraken_sunburst(table, ["Genus", "Species"])
