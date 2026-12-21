@@ -226,4 +226,6 @@ tests/data/C-TEST.claspar-sylph.analysis_fields.json
 tests/data/C-TEST.claspar-viralaligner.analysis_fields.json
 
 .vscode/
+.vscode
+.vscode/settings.json
 HCID_TEST.html

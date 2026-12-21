@@ -45,7 +45,7 @@ def lighten(hex_colour: str, amount: float) -> str:
     return "#" + "".join(f"{round(c + (255 - c) * amount):02x}" for c in rgb)
 
 
-def node_paths(trace) -> list[list[str]]:
+def node_paths(trace: go.Sunburst) -> list[list[str]]:
     """Labels from the top ring down to each node, e.g. ["Bacteria", "Bacillota"].
     The func finds the paths for the nodes in the sunburst (so we don't have to do any annoying calculations of lineages)
 
@@ -98,7 +98,8 @@ def sylph_sunburst_trace(table: pd.DataFrame) -> px.sunburst:
     """
     # RANK_COLUMNS are derived from SYLPH_TAXON, the taxonomic ranks that are decoded from the csv by fromatters.split_sylph_lineage().
 
-    trace = px.sunburst(table, path=formatters.RANK_COLUMNS, values="Taxonomic abundance (%)").data[0]
+    fig = px.sunburst(table, path=formatters.RANK_COLUMNS, values="Taxonomic abundance (%)")
+    trace = fig.data[0]
     colors = []
     ranks = []
     for parts in node_paths(trace):
@@ -175,7 +176,14 @@ def plot_kraken_sunburst(table: pd.DataFrame, ranks: list[str]) -> go.Figure:
     """Two-ring Kraken sunburst (parent rank inside, child rank outside), sized by percentage of reads.
 
     Expects the ClasPar Kraken table: human_readable is the child and
-    parent_human_readable is the parent.
+    parent_human_readable is the parent. The function also expects percentage of reads in the table.
+
+    Args:
+        table (pd.DataFrame): Kraken table.
+        ranks (list[str]): Two rank names, [parent, child], used as ring labels... eg. ["Family", "Genus"]
+
+    Returns:
+        go.Figure: Sunburst plot.
     """
     parent, child = ranks
     table = table.rename(columns={"parent_human_readable": parent, "human_readable": child, "percentage": "Reads (%)"})
@@ -194,11 +202,14 @@ def plot_kraken_sunburst(table: pd.DataFrame, ranks: list[str]) -> go.Figure:
     return fig
 
 
+### I know it could be implemented above but the species bit is finnicky, so seperate might be better?
 def plot_kraken_genus_sunburst(genera: pd.DataFrame) -> go.Figure:
+    """Plot Kraken sunburst for genera using the above function."""
     return plot_kraken_sunburst(genera, ["Family", "Genus"])
 
 
 def plot_kraken_species_sunburst(species: pd.DataFrame) -> go.Figure:
+    """Plot Kraken sunburst for species. Using the above function."""
     # Species rows whose parent is "unclassified <Genus>" are grouped under that genus.
     table = species.assign(parent_human_readable=species["parent_human_readable"].str.removeprefix("unclassified "))
     return plot_kraken_sunburst(table, ["Genus", "Species"])
