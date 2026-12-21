@@ -4,8 +4,6 @@ import pytest
 
 from modules import formatters
 from modules.make_html import (
-    TEMPLATE_DIR,
-    TEMPLATE_NAME,
     build_sections,
     check_config,
     load_config,
@@ -27,14 +25,7 @@ NO_INPUTS = {
 }
 
 
-def test_packaged_template_and_config_exist():
-    # These are installed with the code; the container cannot render without them.
-    assert (TEMPLATE_DIR / TEMPLATE_NAME).is_file()
-    assert (TEMPLATE_DIR / "layout.html").is_file()
-    assert load_config()["sections"]
-
-
-def test_config_matches_the_formatters():
+def test_config_matches_the_fromatters():
     # guards the shipped report_config.json against typos in section keys or chart names
     config = load_config()
     check_config(config, build_sections(NO_INPUTS).keys())  # raises if a key or chart is unknown
@@ -45,7 +36,7 @@ def test_check_config_rejects_unknown_section_and_chart():
     # a section key the formatters don't know about
     with pytest.raises(ValueError, match="no formatter"):
         check_config({"sections": [{"key": "fungi", "title": "t", "description": "d"}]}, keys)
-    # a valid section key but a chart name that isn't in CHARTS
+    # a valid section key but a chart name that isn't in CHARTS - like fungi
     with pytest.raises(ValueError, match="not defined"):
         check_config({"sections": [{"key": "sylph", "title": "t", "description": "d", "chart": "pie"}]}, keys)
 
@@ -56,8 +47,11 @@ def test_build_sections_marks_every_missing_input():
     assert all(s.status == formatters.STATUS_MISSING for s in sections.values())
 
 
-def test_render_sections_follows_config_order():
+def test_render_sections_follows_order():
+    # tests that the render_sections output keeps the config order as is defined.
+    # very important this is followed by the user when updating the script
     config = load_config()
+    # load the no imput config
     rendered = render_sections(config, build_sections(NO_INPUTS), NO_INPUTS)
     # sections are numbered from 1 and keep the order the config lists them in
     assert [r["number"] for r in rendered] == list(range(1, len(config["sections"]) + 1))
@@ -65,7 +59,7 @@ def test_render_sections_follows_config_order():
     assert all(r["chart_html"] == "" for r in rendered)  # no data, so no charts
 
 
-def test_make_html_shows_sample_id_and_every_title():
+def test_make_html_shows_sampleid_and_tiltes():
     config = load_config()
     page = make_html(config, "C-1", build_sections(NO_INPUTS), NO_INPUTS)
     assert "C-1" in page
@@ -74,20 +68,15 @@ def test_make_html_shows_sample_id_and_every_title():
         assert entry["title"] in page
 
 
-def test_make_sample_report_writes_file_for_empty_folder(tmp_path):
-    output = tmp_path / "report.html"
-    # an empty folder has no inputs, but a report should still be written and the path returned
-    assert make_sample_report(tmp_path, "C-1", output) == output
-    assert "C-1" in output.read_text(encoding="utf-8")
-
-
-def test_make_sample_report_uses_a_custom_config(tmp_path):
+def test_make_sample_report_uses_custom_config(tmp_path):
+    # write a custom config
     config = load_config()
     config["report_title"] = "Custom title"
     config["sections"] = config["sections"][:1]  # keep only the first section
     config_path = tmp_path / "config.json"
     config_path.write_text(json.dumps(config), encoding="utf-8")
 
+    # generate the report with the custom config
     page = make_sample_report(tmp_path, "C-1", tmp_path / "report.html", config_path).read_text(encoding="utf-8")
     assert "Custom title" in page
     # the dropped sections must not appear

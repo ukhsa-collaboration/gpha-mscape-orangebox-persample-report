@@ -108,7 +108,7 @@ def chart_html(name: str, inputs: dict) -> str:
     # plotly.js is loaded once by the template, so each chart leaves it out.
     #########################
     # EDIT HERE: If you want to include plotly.js in each chart, change include_plotlyjs to True.
-    # This increases the size of the output, but will enable internet free viewing of the report.
+    # This increases the size of the output, but will enable internet free viewing of the report. (sans logos at top)
     #########################
     return draw(data).update_layout(height=650).to_html(full_html=False, include_plotlyjs=False)
 
