@@ -96,9 +96,11 @@ def main() -> int:
     logger.info("Report for %s starting: input=%s config=%s", args.sample_id, args.input, args.config)
     try:
         generate_report(args.input, args.sample_id, output, args.config, args.metadata)
-    except Exception:
-        # logger.exception records the traceback in the log file as well as the terminal
-        logger.exception("Report for %s failed", args.sample_id)
+    except Exception as error:
+        # one clean line for Nextflow's logs; the full traceback only with --verbose
+        logger.error("Report for %s failed: %s", args.sample_id, error)
+        # debug shows full traceback with --verbose
+        logger.debug("Traceback:", exc_info=True)
         return 1
     logger.info("Report for %s written to %s", args.sample_id, output)
     return 0
