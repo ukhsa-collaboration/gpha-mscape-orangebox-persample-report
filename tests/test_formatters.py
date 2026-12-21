@@ -147,6 +147,9 @@ def test_qc_flagged_when_a_metric_fails():
 
 
 def test_viral_aligner():
+    """
+    Test viral aligner formatting. Test passing means high confidence is sorted first.
+    """
     # check high confidence sorting
     data = pd.DataFrame(
         {

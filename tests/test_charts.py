@@ -1,5 +1,6 @@
 import pandas as pd
 import plotly.express as px
+import pytest
 
 from modules import charts, formatters
 
@@ -56,6 +57,7 @@ def test_node_paths():
     assert ["a"] in paths  # AAAAAAAAAAAAAAAAA you are at the dentist for your root canal
 
 
+@pytest.fixture
 def small_kraken_table():
     # Make the fake pd, saves using the real thing
     return pd.DataFrame(
@@ -67,23 +69,24 @@ def small_kraken_table():
     )
 
 
-def test_kraken_genus_sunburst_has_genera():
-    fig = charts.plot_kraken_genus_sunburst(small_kraken_table())
+def test_kraken_genus_sunburst_has_genera(small_kraken_table):
+    fig = charts.plot_kraken_genus_sunburst(small_kraken_table)
     # retrive the plot
     trace = fig.data[0]
     assert "Roseburia" in trace.labels  # make sure the leaf shows
     assert "Lachnospiraceae" in trace.labels  # make sure it has a branch
 
 
-def test_kraken_genus_sunburst_nests_genus_in_family():
+def test_kraken_genus_sunburst_nests_genus_in_family(small_kraken_table):
     # retrieve the test trace from the figure (first instance stored by plotly)
-    trace = charts.plot_kraken_genus_sunburst(small_kraken_table()).data[0]
+    trace = charts.plot_kraken_genus_sunburst(small_kraken_table).data[0]
     # look up each label's parent
     parents = dict(zip(trace.labels, trace.parents, strict=True))
     assert parents["Lachnospiraceae"] == ""  # top level has no parent
     assert parents["Roseburia"] != ""  # genus has a parent or fail
 
 
+@pytest.fixture
 def small_sylph_table():
     # Give it some sample strings from the sylph output. one high one low
     return pd.DataFrame(
@@ -99,9 +102,9 @@ def small_sylph_table():
     )
 
 
-def test_sylph_sunburst():
+def test_sylph_sunburst(small_sylph_table):
     # retrive all the above info with the formatter
-    section = formatters.summarize_sylph_taxonomy(small_sylph_table())
+    section = formatters.summarize_sylph_taxonomy(small_sylph_table)
     fig = charts.plot_sylph_sunburst(section)
     # retrieve the trace
     trace = fig.data[0]
