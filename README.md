@@ -53,7 +53,7 @@ Each section has a status badge (implemented by the FormattedSection class).
 | No results | Analysis ran, but nothing was found |
 | Not available | The output was not found |
 
-No results and not available are seperate flags as one indicates no result found in run and the other an unsucessful run.
+No results and not available are separate flags as one indicates no result found in run and the other an unsucessful run.
 
 ## Installation
 
