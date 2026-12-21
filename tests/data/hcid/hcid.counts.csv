@@ -1,0 +1,19 @@
+name,taxon_id,min_count,classified_count,classified_parent_count,mapped_count,mapped_required,mapped_required_details,mapped_additional
+Argentine haemorrhagic fever (Junin virus),2169991,1,0,0,0,0.0,NC_005080.1:0:0.000000|NC_005081.1:0:0.000000,0
+Andes virus infection (hantavirus),1980456,1,0,0,0,0.0,NC_003466.1:0:0.000000|NC_003467.2:0:0.000000|NC_003468.2:0:0.000000,0
+Bolivian haemorrhagic fever (Machupo virus),3052317,1,0,0,0,0.0,NC_005078.1:0:0.000000|NC_005079.1:0:0.000000,0
+Avian influenza A H7N9,333278,1,0,0,0,0.0,NC_026425.1:0:0.000000|NC_026429.1:0:0.000000,0.0
+Avian influenza A H5N1,102793,1,0,0,0,0.0,NC_007362.1:0:0.000000|NC_007361.1:0:0.000000,0.0
+Avian influenza A H5N6,329376,1,0,0,0,0.0,KY437783.1:0:0.000000|KY437785.1:0:0.000000,0.0
+Avian influenza A H7N7,119218,1,0,0,0,0.0,KT887420.1:0:0.000000|KT887418.1:0:0.000000,0.0
+Crimean Congo haemorrhagic fever (CCHF),3052518,1,0,0,0,0.0,NC_005300.2:0:0.000000|NC_005301.3:0:0.000000|NC_005302.1:0:0.000000,0
+Ebola virus disease (EVD),1570291,1,0,8,9,1.0,NC_002549.1:9:1.000000,0
+Lassa fever,3052310,1,0,0,0,0.0,NC_004296.1:0:0.000000|NC_004297.1:0:0.000000,0
+Lujo virus disease,3052314,1,0,0,0,0.0,NC_012776.1:0:0.000000|NC_012777.1:0:0.000000,0
+Marburg virus disease (MVD),3052505,1,0,0,0,0.0,NC_001608.3:0:0.000000,0
+Middle East respiratory syndrome (MERS),1335626,1,0,0,0,0.0,NC_019843.3:0:0.000000,0
+Mpox (monkeypox) (Clade I only),10244,10,0,0,0,0.0,NC_003310.1:0:0.000000,0
+Nipah virus infection,3052225,1,0,0,0,0.0,NC_002728.1:0:0.000000,0
+Pneumonic plague (Yersinia pestis),632,100,0,0,0,0.0,AL590842.1:0:0.000000,0.0
+Severe acute respiratory syndrome (SARS),2901879,1,0,0,0,0.0,NC_004718.3:0:0.000000,0
+Severe fever with thrombocytopaenia syndrome (SFTS),1003835,1,0,0,0,0.0,NC_043450.1:0:0.000000|NC_043451.1:0:0.000000|NC_043452.1:0:0.000000,0

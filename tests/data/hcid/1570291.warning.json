@@ -1,0 +1,7 @@
+{
+    "msg": "WARNING: Found 0 classified reads (9 mapped reads) of Ebola virus disease (EVD) and 8 classified reads for the parent taxon.\nMapping details for required references (ref_accession:mapped_read_count:fraction_ref_covered) NC_002549.1:9:1.000000.\n",
+    "taxid": 1570291,
+    "classified_count": 0,
+    "mapped_count": 9,
+    "mapped_details": "ref_accession:mapped_read_count:fraction_ref_covered|NC_002549.1:9:1.000000"
+}
