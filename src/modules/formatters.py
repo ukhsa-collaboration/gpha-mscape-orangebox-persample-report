@@ -236,7 +236,7 @@ def format_hcid(counts: pd.DataFrame | None, warnings: list[dict]) -> FormattedS
     if counts is not None and not counts.empty:
         check_columns(counts, HCID_COUNTS_COLUMNS, "HCID counts")
 
-    # 1. Flaggeed
+    # 1. Flagged
     if warnings:
         return format_hcid_flagged(counts, warnings)
 
