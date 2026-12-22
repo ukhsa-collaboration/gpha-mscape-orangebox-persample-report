@@ -4,41 +4,20 @@ import pytest
 
 from modules import charts, formatters
 
-# (6 * 16) + 6 = 102 so rgb(102,0,0)
-rgb_1 = "#660000"
-# (9 * 16) + 9 = 153 so rgb(153,153,0)
-rgb_2 = "#999900"
-# 0,0,153 so rgb(0,0,153)
-rgb_3 = "#000099"
 
-
-def test_lighten():
-    """
-    This is a test to make sure the lighten function (used to make the concentric rings lighten in the sunburst as they move from the center) works correctly.
-
-    Lighten mixes a colour with white - or moves the rgb value towards 255.
-    The amount variable controls how much the colour moves towards white, 0 means no change, 1 means full white.
-    """
-    c = charts.lighten(rgb_1, 0.5)
-    assert c.startswith("#")
-    assert c == "#b28080"
-
-    # (153 + (255 - 153) *0.5) = 204
-    c2 = charts.lighten(rgb_2, 0.5)
-    assert c2.startswith("#")
-    assert c2 == "#cccc80"
-
-    c3 = charts.lighten(rgb_3, 0.5)
-    assert c3.startswith("#")
-    assert c3 == "#8080cc"
-
-    # testing unchanged
-    c4 = charts.lighten(rgb_1, 0)
-    assert c4 == rgb_1
-
-    # Testing move to white
-    c5 = charts.lighten(rgb_1, 1)
-    assert c5 == "#ffffff"
+@pytest.mark.parametrize(
+    ("colour", "amount", "expected"),
+    [
+        ("#660000", 0.5, "#b28080"),  # rgb(102, 0, 0): red moves halfway to 255
+        ("#999900", 0.5, "#cccc80"),  # rgb(153, 153, 0): 153 + (255 - 153) * 0.5 = 204 = cc
+        ("#000099", 0.5, "#8080cc"),  # rgb(0, 0, 153)
+        ("#660000", 0, "#660000"),  # amount 0: no change
+        ("#660000", 1, "#ffffff"),  # amount 1: all the way to white
+    ],
+)
+def test_lighten(colour, amount, expected):
+    """lighten mixes a colour with white, so outer rings of a sunburst are paler than the inner ones."""
+    assert charts.lighten(colour, amount) == expected
 
 
 def test_node_paths():

@@ -196,7 +196,6 @@ def get_single_row(data: pd.DataFrame | None, section: str) -> pd.Series | None:
         return None
     if len(data) != 1:
         raise ValueError(f"{section}: expected data for one sample, got {len(data)} rows")
-        logger.error("Multiple rows in %s", section)
     return data.iloc[0]
 
 
