@@ -96,7 +96,7 @@ def sylph_sunburst_trace(table: pd.DataFrame) -> px.sunburst:
     Returns:
         sunburst trace
     """
-    # RANK_COLUMNS are derived from SYLPH_TAXON, the taxonomic ranks that are decoded from the csv by fromatters.split_sylph_lineage().
+    # RANK_COLUMNS are derived from SYLPH_TAXON, the taxonomic ranks that are decoded from the csv by formatters.split_sylph_lineage().
 
     fig = px.sunburst(table, path=formatters.RANK_COLUMNS, values="Taxonomic abundance (%)")
     trace = fig.data[0]

@@ -199,15 +199,10 @@ def get_single_row(data: pd.DataFrame | None, section: str) -> pd.Series | None:
 
 
 def is_blank(value) -> bool:
-    """Fancy pants blank check"""
-    if value is None:
-        return True
+    """True for None, NaN, or text that is empty or only spaces."""
     if isinstance(value, str):
         return value.strip() == ""
-    try:
-        return bool(pd.isna(value))
-    except (TypeError, ValueError):  # lists and other containers
-        return False
+    return bool(pd.isna(value))
 
 
 def format_date(value) -> str:
@@ -239,9 +234,7 @@ def format_hcid(counts: pd.DataFrame | None, warnings: list[dict]) -> FormattedS
     """
     # columns are defined above and are expected to be present, otherwise something is wrong
     if counts is not None and not counts.empty:
-        missing_columns = HCID_COUNTS_COLUMNS - set(counts.columns)
-        if missing_columns:
-            raise ValueError(f"Missing expected columns in hcid.counts.csv: {missing_columns}")
+        check_columns(counts, HCID_COUNTS_COLUMNS, "HCID counts")
 
     # 1. Flaggeed
     if warnings:
@@ -335,12 +328,11 @@ def format_metadata(data: pd.DataFrame) -> FormattedSection:
     Returns:
         formatted section containing all of the sample metadata.
     """
-    if data is not None and not data.empty:
-        row = get_single_row(data, "metadata")
-    else:
+    # None if there is no metadata; raises if there is more than one sample
+    row = get_single_row(data, "metadata")
+    if row is None:
         logger.warning("metadata is not present in the sample output")
-        # we can see the clever formatted section here.
-        return FormattedSection(status=STATUS_MISSING, message="Sample metadata not found for this sample")
+        return FormattedSection(status=STATUS_MISSING, message="Sample metadata not found for this sample.")
 
     rows = []
     # retrieve the metadata fields
