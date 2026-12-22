@@ -33,6 +33,9 @@ def generate_report(
     Returns:
         Path: the report that was written.
     """
+    # a wrong input path would otherwise give a report of "Not available" sections and exit 0
+    if not Path(folder).is_dir():
+        raise ValueError(f"Input folder not found: {folder}")
     metadata = Path(metadata_path) if metadata_path else Path(folder) / f"{sample_id}_metadata.json"
     return make_html.make_sample_report(Path(folder), sample_id, output, config_path, metadata)
 
@@ -91,6 +94,9 @@ def main() -> int:
     args = get_args()
     output = Path(args.output)
     log_file = Path(args.log_file) if args.log_file else output.with_suffix(".log")
+    # create output dirs for the output and log file if needed, nothing should fail before the log starts
+    output.parent.mkdir(parents=True, exist_ok=True)
+    log_file.parent.mkdir(parents=True, exist_ok=True)
     set_up_logger(log_file, args.verbose)
 
     logger.info("Report for %s starting: input=%s config=%s", args.sample_id, args.input, args.config)
