@@ -25,7 +25,7 @@ NO_INPUTS = {
 }
 
 
-def test_config_matches_the_fromatters():
+def test_config_matches_the_formatters():
     # guards the shipped report_config.json against typos in section keys or chart names
     config = load_config()
     check_config(config, build_sections(NO_INPUTS).keys())  # raises if a key or chart is unknown
@@ -51,7 +51,7 @@ def test_render_sections_follows_order():
     # tests that the render_sections output keeps the config order as is defined.
     # very important this is followed by the user when updating the script
     config = load_config()
-    # load the no imput config
+    # load the no input config
     rendered = render_sections(config, build_sections(NO_INPUTS), NO_INPUTS)
     # sections are numbered from 1 and keep the order the config lists them in
     assert [r["number"] for r in rendered] == list(range(1, len(config["sections"]) + 1))
@@ -59,7 +59,7 @@ def test_render_sections_follows_order():
     assert all(r["chart_html"] == "" for r in rendered)  # no data, so no charts
 
 
-def test_make_html_shows_sampleid_and_tiltes():
+def test_make_html_shows_sample_id_and_titles():
     config = load_config()
     page = make_html(config, "C-1", build_sections(NO_INPUTS), NO_INPUTS)
     assert "C-1" in page
