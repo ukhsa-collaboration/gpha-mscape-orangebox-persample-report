@@ -107,7 +107,7 @@ pytest tests/
 ## Usage
 
 ```bash
-per_sample_report --input <sample output folder> --sample-id <CLIMB ID> --output <report.html>
+per_sample_report --input <sample output folder> --sample-id <CLIMB ID> --output <report.html> --config <path to config> --metadata <path to metadata json> --log-file <path to log file>
 ```
 
 For example, with the test data in this repository:
@@ -126,7 +126,7 @@ per_sample_report -i tests/data -s C-TEST -o C-TEST_report.html
 | `--log-file`, `-l` | No | The log file. Default: the output path with a `.log` suffix. |
 | `--verbose`, `-v` | No | Also write DEBUG messages to the log file. |
 
-The command exits with **0** when the report is written and **1** if it fails. In the Orange Box, Nextflow uses this exit code to mark the task as succeeded or failed.onfig <path to config> --metadata <path to metadata json> --log-file <path>.
+The command exits with **0** when the report is written and **1** if it fails (or **2** if an argument is missing or wrong). In the Orange Box, Nextflow uses this exit code to mark the task as succeeded or failed.
 
 ## Inputs
 

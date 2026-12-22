@@ -177,7 +177,6 @@ def check_columns(data: pd.DataFrame, required, name: str) -> None:
     missing_columns = set(required) - set(data.columns)
     if missing_columns:
         raise ValueError(f"{name}: expected columns are missing: {sorted(missing_columns)}")
-        logger.error("Missing columns in %s", name)
 
 
 def get_single_row(data: pd.DataFrame | None, section: str) -> pd.Series | None:
